@@ -30,10 +30,17 @@ make help                                   # all targets and variables · alle 
 | `fw/limit-const.c`, `fw/limit-mul.c` | two programs that don't fit this CPU (step 6) · zwei Programme, die nicht zu dieser CPU passen (Schritt 6) |
 
 arves is downloaded at a fixed commit into `work/labs/c1/arves` (not part of this
-repository). Its `rom.vhdl` uses the identifier `line` for a variable of type `line`,
-which VHDL-2008 rejects; the Makefile uses a copy with that one name changed.
+repository). Two of its files are used as adapted copies, made by
+[`../arves.mk`](../arves.mk) (shared with lab C2): `rom.vhdl` uses the identifier `line`
+for a variable of type `line`, which VHDL-2008 rejects, so one name is changed; and
+`ram.vhdl` indexes its array with the full 32-bit address, which can overflow in
+simulation for a few delta cycles between instructions, so the copy decodes only the low
+16 address bits.
 
 arves wird auf einem festen Commit nach `work/labs/c1/arves` heruntergeladen (nicht Teil
-dieses Repositorys). Seine `rom.vhdl` benennt eine Variable vom Typ `line` ebenfalls
-`line`, was VHDL-2008 ablehnt; das Makefile nimmt eine Kopie, in der nur dieser Name
-geändert ist.
+dieses Repositorys). Zwei seiner Dateien werden als angepasste Kopien verwendet, erzeugt
+von [`../arves.mk`](../arves.mk) (gemeinsam mit Lab C2): `rom.vhdl` benennt eine Variable
+vom Typ `line` ebenfalls `line`, was VHDL-2008 ablehnt, also ist ein Name geändert; und
+`ram.vhdl` indiziert sein Array mit der vollen 32-Bit-Adresse, was in der Simulation für
+einige Delta-Zyklen zwischen zwei Befehlen überlaufen kann, also dekodiert die Kopie nur
+die unteren 16 Adressbits.

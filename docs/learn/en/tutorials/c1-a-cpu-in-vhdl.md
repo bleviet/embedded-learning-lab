@@ -502,11 +502,15 @@ So you know where the simplifications are, when you compare it with a real core:
   instructions are silently ignored (step 3).
 - The ROM is addressed in bytes but read 32 bits at a time, from a simulation file. It
   isn't meant for synthesis as it is.
+- The RAM uses the full 32-bit address as an array index. Between two instructions, for
+  a few delta cycles, the address can briefly be a leftover ALU result, and GHDL stops
+  with "overflow detected". The lab therefore uses a copy of `ram.vhdl` that decodes only
+  the low 16 address bits, as real hardware for a 64 KiB memory would.
 
 A complete, well-documented VHDL RISC-V core with all of this is **NEORV32** (see
 references). It's the natural next step after arves.
 
-**Next:** Tutorial C2 (coming): add an instruction to the CPU and use it from C.
+**Next:** [Tutorial C2](c2-a-custom-instruction.md): add your own instruction to the CPU and use it from C.
 
 ## References
 

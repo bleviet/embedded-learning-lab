@@ -75,6 +75,13 @@ If a link stops working, the document title and number are enough to find it aga
 | **Harris & Harris, *Digital Design and Computer Architecture, RISC-V Edition*** (single-cycle, multicycle and pipelined RISC-V in SystemVerilog and VHDL), companion page <https://pages.hmc.edu/harris/ddca/ddcarv.html> | C1 | fetched (companion page); VHDL content per the publisher's description |
 | **NEORV32**, RISC-V microcontroller in VHDL, BSD-3-Clause <https://github.com/stnolting/neorv32>, data sheet <https://stnolting.github.io/neorv32/> | C1 | fetched |
 | **GCC 15 removes the Nios II port** (commit announcement) <https://gcc.gnu.org/pipermail/gcc-cvs/2024-November/413482.html> | C1 | found by web search (mailing-list archive) |
+| **RISC-V ISA manuals, chapter "RV32/64G Instruction Set Listings"**: "Major opcodes marked as custom-0 through custom-3 will be avoided by future standard extensions and are recommended for use by custom instruction-set extensions". <https://docs.riscv.org/reference/isa/v20260120/unpriv/rv-32-64g.html> | C2 | fetched (sentence confirmed) |
+| **RISC-V "B" extension for bit manipulation**, Zbb, instruction `cpop` ("Count set bits"). <https://docs.riscv.org/reference/isa/v20260120/unpriv/b-st-ext.html> | C2 | fetched |
+| **RISC-V "C" extension**, "A 16-bit instruction with all bits zero is permanently reserved as an illegal instruction." <https://docs.riscv.org/reference/isa/v20260120/unpriv/c-st-ext.html> | C1 | fetched (sentence confirmed) |
+| **GNU as: RISC-V instruction formats** (`.insn r opcode7, funct3, funct7, rd, rs1, rs2`, `CUSTOM_0`) <https://sourceware.org/binutils/docs/as/RISC_002dV_002dFormats.html> | C2 | fetched |
+| **GCC: Extended Asm** <https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html> and **Simple Constraints** (`r`) <https://gcc.gnu.org/onlinedocs/gcc/Simple-Constraints.html> | C2 | fetched |
+| **GCC: Bit Operation Builtins** (`__builtin_popcount`) <https://gcc.gnu.org/onlinedocs/gcc/Bit-Operation-Builtins.html> | C2 | fetched |
+| **GCC internals: Integer library routines** also lists `__popcountsi2` (same page as above) | C2 | fetched |
 
 ## Source code in this repository
 

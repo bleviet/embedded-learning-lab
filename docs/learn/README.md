@@ -47,6 +47,7 @@ Needs GHDL, a RISC-V GCC and GTKWave, not the Xen lab. Best after A1.
 | # | Tutorial | Result | Diagrams |
 |---|---|---|---|
 | C1 | [Run C code on a CPU written in VHDL](en/tutorials/c1-a-cpu-in-vhdl.md) | a C program, compiled with an ordinary RISC-V GCC, runs on **arves** (RV32I in VHDL) in GHDL; you follow it cycle by cycle in a trace and a waveform, and hit the CPU's limits | data path of the core, the flow from C to `firmware.hex` |
+| C2 | [Add your own instruction to a CPU](en/tutorials/c2-a-custom-instruction.md) | you design `popc` in the custom-0 opcode space, call it from C with `.insn` (no GCC change), implement it in the VHDL and count bits 14× faster; then compare it with the standard `cpop` | the hardware/software contract, instruction encodings |
 
 ### Coming next
 
@@ -54,7 +55,7 @@ Needs GHDL, a RISC-V GCC and GTKWave, not the Xen lab. Best after A1.
   ImageBuilder · device trees under Xen · dom0, domU, dom0less · PV drivers, xenstore,
   event channels, grant tables · the lab's build system · QEMU vs. real Versal.
 - **Tutorials 2–4**: start and stop a guest · dom0less boot · make your first change.
-- **Tutorial C2**: add an instruction to the CPU (VHDL) and use it from C.
+- **Tutorial C3**: NEORV32, a complete VHDL RISC-V microcontroller, with interrupts and exceptions.
 - **How-to guides** and **reference** pages.
 
 All external sources are listed, with how each was checked, in
@@ -99,4 +100,6 @@ All external sources are listed, with how each was checked, in
   2026-12-08.
 - The **bare-metal example** is in [`examples/bare-metal-uart/`](examples/bare-metal-uart/).
 - **Lab C1** (testbench, firmware, Makefile) is in [`examples/c1-arves/`](examples/c1-arves/);
-  `make lab-c1` in the repository folder runs it.
+  `make lab-c1` in the repository folder runs it. **Lab C2** is in
+  [`examples/c2-custom-instruction/`](examples/c2-custom-instruction/). Both share
+  [`examples/arves.mk`](examples/arves.mk).

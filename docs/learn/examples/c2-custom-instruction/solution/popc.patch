@@ -1,0 +1,95 @@
+diff --git a/rtl/alu.vhdl b/rtl/alu.vhdl
+index 93f2392..f707843 100644
+--- a/rtl/alu.vhdl
++++ b/rtl/alu.vhdl
+@@ -65,12 +65,15 @@ architecture rtl of alu is
+   constant shift_right_arithmetic_r_type : std_logic_vector(16 downto 0) := "0100000" & "101" & "0110011";
+   constant logical_or_r_type             : std_logic_vector(16 downto 0) := "0000000" & "110" & "0110011";
+   constant logical_and_r_type            : std_logic_vector(16 downto 0) := "0000000" & "111" & "0110011";
++  -- lab C2: custom-0 opcode, funct3 = 000, funct7 = 0000000
++  constant population_count_custom_type  : std_logic_vector(16 downto 0) := "0000000" & "000" & "0001011";
+ 
+ begin
+ 
+   compute : process (a, b, opcode, funct3, funct7) is
+ 
+     variable compute_type : std_logic_vector(16 downto 0);
++    variable ones         : natural range 0 to 32;
+ 
+   begin
+ 
+@@ -138,6 +141,17 @@ begin
+ 
+         result <= a and b;
+ 
++      -- POPC (lab C2) counts the 1-bits in a. The loop is unrolled into an adder tree.
++      when population_count_custom_type =>
++
++        ones := 0;
++        for i in a'range loop
++          if a(i) = '1' then
++            ones := ones + 1;
++          end if;
++        end loop;
++        result <= std_logic_vector(to_unsigned(ones, result'length));
++
+       -- Shouldn't really happen, but if it is then I prefer to have a constant zero there
+       when others =>
+ 
+diff --git a/rtl/decoder.vhdl b/rtl/decoder.vhdl
+index 0252ea2..451e5a0 100644
+--- a/rtl/decoder.vhdl
++++ b/rtl/decoder.vhdl
+@@ -50,6 +50,7 @@ architecture rtl of decoder is
+   constant store_type                  : std_logic_vector(6 downto 0) := "0100011";
+   constant alu_i_type                  : std_logic_vector(6 downto 0) := "0010011";
+   constant alu_r_type                  : std_logic_vector(6 downto 0) := "0110011";
++  constant custom_0_type               : std_logic_vector(6 downto 0) := "0001011"; -- lab C2
+ 
+ begin
+ 
+@@ -160,7 +161,7 @@ begin
+ 
+         end case;
+ 
+-      when alu_r_type =>
++      when alu_r_type | custom_0_type =>
+ 
+         opcode    <= instruction(6 downto 0);
+         rd        <= instruction(11 downto 7);
+diff --git a/rtl/hart.vhdl b/rtl/hart.vhdl
+index 5b36041..c0c07b2 100644
+--- a/rtl/hart.vhdl
++++ b/rtl/hart.vhdl
+@@ -47,6 +47,7 @@ architecture rtl of hart is
+   constant store_type                  : std_logic_vector(6 downto 0) := "0100011";
+   constant alu_i_type                  : std_logic_vector(6 downto 0) := "0010011";
+   constant alu_r_type                  : std_logic_vector(6 downto 0) := "0110011";
++  constant custom_0_type               : std_logic_vector(6 downto 0) := "0001011"; -- lab C2
+ 
+   component alu is
+     port (
+@@ -186,6 +187,7 @@ begin
+   -- ALU Signals
+   alu_in_a <= register_file_out_data_a;
+   alu_in_b <= register_file_out_data_b when decoder_out_opcode = alu_r_type else
++              register_file_out_data_b when decoder_out_opcode = custom_0_type else
+               decoder_out_immediate when decoder_out_opcode = alu_i_type else
+               decoder_out_immediate when decoder_out_opcode = store_type else
+               decoder_out_immediate when decoder_out_opcode = load_type else
+@@ -209,6 +211,7 @@ begin
+   register_file_in_select_write <= decoder_out_rd;
+   register_file_in_data_write   <= alu_out_result when decoder_out_opcode = alu_i_type else
+                                    alu_out_result when decoder_out_opcode = alu_r_type else
++                                   alu_out_result when decoder_out_opcode = custom_0_type else
+                                    data_bus_data_in when decoder_out_opcode = load_type else
+                                    std_logic_vector(signed(program_counter_out_address) + 4) when decoder_out_opcode = jump_and_link_register_type else
+                                    std_logic_vector(signed(program_counter_out_address) + 4) when decoder_out_opcode = jump_and_link_type else
+@@ -218,6 +221,7 @@ begin
+ 
+   register_file_in_write_enable <= '1' when decoder_out_opcode = alu_i_type else
+                                    '1' when decoder_out_opcode = alu_r_type else
++                                   '1' when decoder_out_opcode = custom_0_type else
+                                    '1' when decoder_out_opcode = load_type else
+                                    '1' when decoder_out_opcode = jump_and_link_register_type else
+                                    '1' when decoder_out_opcode = jump_and_link_type else

@@ -707,6 +707,121 @@ def c1_firmware_flow(d: Diagram):
 
 
 # =====================================================================================
+# C2 — a custom instruction
+# =====================================================================================
+@diagram
+def c2_encoding(d: Diagram):
+    d.box("One 32-bit word, six fields: a standard instruction, your custom one, and the official twin",
+          "Ein 32-Bit-Wort, sechs Felder: ein Standardbefehl, dein eigener und der offizielle Zwilling",
+          20, 10, 1180, 36, TITLE)
+    fields = [  # (label, bits, width)
+        ("funct7", "31…25", 210), ("rs2", "24…20", 150), ("rs1", "19…15", 150),
+        ("funct3", "14…12", 110), ("rd", "11…7", 150), ("opcode", "6…0", 210)]
+    x0 = 250
+    x = x0
+    for name, bits, w in fields:
+        d.box(f"<b>{name}</b><br><font style='font-size:11px'>bits {bits}</font>",
+              f"<b>{name}</b><br><font style='font-size:11px'>Bits {bits}</font>", x, 60, w, 44, TEXT + "align=center;")
+        x += w
+    code = "<font face='Courier New'>{}</font>"
+    rows = [
+        ("<b>add a0, a0, a5</b><br><font face='Courier New'>0x00F50533</font><br><i>standard RV32I (R-type)</i>",
+         "<b>add a0, a0, a5</b><br><font face='Courier New'>0x00F50533</font><br><i>Standard-RV32I (R-Typ)</i>",
+         ["0000000", "01111<br>x15 (a5)", "01010<br>x10 (a0)", "000", "01010<br>x10 (a0)", "0110011<br>OP"],
+         ["0000000", "01111<br>x15 (a5)", "01010<br>x10 (a0)", "000", "01010<br>x10 (a0)", "0110011<br>OP"], SW),
+        ("<b>popc a5, a5</b><br><font face='Courier New'>0x0007878B</font><br><i>your instruction (R-type)</i>",
+         "<b>popc a5, a5</b><br><font face='Courier New'>0x0007878B</font><br><i>dein Befehl (R-Typ)</i>",
+         ["0000000<br>= 0", "00000<br>x0 (unused)", "01111<br>x15 (a5)", "000<br>= 0", "01111<br>x15 (a5)", "0001011<br><b>custom-0</b>"],
+         ["0000000<br>= 0", "00000<br>x0 (unbenutzt)", "01111<br>x15 (a5)", "000<br>= 0", "01111<br>x15 (a5)", "0001011<br><b>custom-0</b>"], PER),
+        ("<b>cpop a0, a0</b><br><font face='Courier New'>0x60251513</font><br><i>official Zbb extension</i>",
+         "<b>cpop a0, a0</b><br><font face='Courier New'>0x60251513</font><br><i>offizielle Zbb-Erweiterung</i>",
+         ["0110000", "00010", "01010<br>x10 (a0)", "001", "01010<br>x10 (a0)", "0010011<br>OP-IMM"],
+         ["0110000", "00010", "01010<br>x10 (a0)", "001", "01010<br>x10 (a0)", "0010011<br>OP-IMM"], CPU),
+    ]
+    y = 110
+    for en, de, cells_en, cells_de, st in rows:
+        d.box(en, de, 20, y, 220, 70, st)
+        x = x0
+        for (name, bits, w), ce, cd in zip(fields, cells_en, cells_de):
+            d.box(code.format(ce), code.format(cd), x, y, w, 70, st)
+            x += w
+        y += 80
+    d.box("Under <b>cpop</b> the first 12 bits are one field (imm = 0x602): 'which OP-IMM operation'.",
+          "Bei <b>cpop</b> bilden die ersten 12 Bits ein Feld (imm = 0x602): „welche OP-IMM-Operation“.",
+          250, 350, 720, 26, TEXT)
+    d.box("<b>In C</b> (fw/popcount.c):<br><font face='Courier New' style='font-size:11px'>"
+          ".insn r CUSTOM_0, 0, 0, %0, %1, x0</font><br>"
+          "arguments in order: opcode, funct3, funct7, rd, rs1, rs2.<br>"
+          "The assembler fills in the fields; GCC picks the registers for <font face='Courier New'>%0</font> and "
+          "<font face='Courier New'>%1</font>. Neither needs to know what the instruction does.",
+          "<b>In C</b> (fw/popcount.c):<br><font face='Courier New' style='font-size:11px'>"
+          ".insn r CUSTOM_0, 0, 0, %0, %1, x0</font><br>"
+          "Argumente der Reihe nach: opcode, funct3, funct7, rd, rs1, rs2.<br>"
+          "Der Assembler füllt die Felder; GCC wählt die Register für <font face='Courier New'>%0</font> und "
+          "<font face='Courier New'>%1</font>. Keiner von beiden muss wissen, was der Befehl tut.",
+          20, 390, 560, 100, NOTE)
+    d.box("<b>In VHDL</b> the same fields are what the decoder cuts out: "
+          "<font face='Courier New'>instruction(6 downto 0)</font> selects the case, the ALU looks at "
+          "<font face='Courier New'>funct7 &amp; funct3 &amp; opcode</font>. "
+          "RISC-V recommends the major opcodes custom-0…3 for this: future standard extensions will avoid them.",
+          "<b>Im VHDL</b> sind es genau die Felder, die der Decoder ausschneidet: "
+          "<font face='Courier New'>instruction(6 downto 0)</font> wählt den Fall, die ALU schaut auf "
+          "<font face='Courier New'>funct7 &amp; funct3 &amp; opcode</font>. "
+          "RISC-V empfiehlt dafür die Major-Opcodes custom-0…3: Künftige Standarderweiterungen meiden sie.",
+          600, 390, 600, 100, NOTE)
+
+
+@diagram
+def c2_contract(d: Diagram):
+    d.box("Adding an instruction: two sides that only share the encoding",
+          "Einen Befehl hinzufügen: zwei Seiten, die nur die Kodierung teilen", 20, 10, 1180, 36, TITLE)
+    d.box("Software side (no change to GCC or binutils)", "Software-Seite (keine Änderung an GCC oder binutils)",
+          20, 60, 470, 420, GROUP)
+    d.box("Hardware side (arves: 3 files, 20 lines added, 1 changed)", "Hardware-Seite (arves: 3 Dateien, 20 Zeilen neu, 1 geändert)",
+          730, 60, 470, 420, GROUP)
+    c = d.box("<b>popcount.c</b><br><font face='Courier New' style='font-size:11px'>__asm__(\".insn r CUSTOM_0, 0, 0,<br>%0, %1, x0\" : \"=r\"(n) : \"r\"(x));</font>",
+              "<b>popcount.c</b><br><font face='Courier New' style='font-size:11px'>__asm__(\".insn r CUSTOM_0, 0, 0,<br>%0, %1, x0\" : \"=r\"(n) : \"r\"(x));</font>",
+              40, 100, 430, 70, SW)
+    g = d.box("<b>GCC</b> chooses registers (here a5 for both) and treats the line as a black box",
+              "<b>GCC</b> wählt die Register (hier a5 für beide) und behandelt die Zeile als Black Box",
+              40, 200, 430, 60, SW)
+    a = d.box("<b>GNU as</b> packs the fields into one word:<br><font face='Courier New'>0x0007878B</font>",
+              "<b>GNU as</b> packt die Felder in ein Wort:<br><font face='Courier New'>0x0007878B</font>",
+              40, 290, 430, 60, SW)
+    o = d.box("<b>objdump</b> has no name for it:<br><font face='Courier New' style='font-size:11px'>50: 0007878b  .insn 4, 0x0007878b</font>",
+              "<b>objdump</b> kennt keinen Namen dafür:<br><font face='Courier New' style='font-size:11px'>50: 0007878b  .insn 4, 0x0007878b</font>",
+              40, 380, 430, 60, SW)
+    enc = d.box("<b>The contract</b><br><font face='Courier New'>opcode 0001011</font><br><font face='Courier New'>funct3 000</font><br>"
+                "<font face='Courier New'>funct7 0000000</font><br>rd ← popcount(rs1)",
+                "<b>Der Vertrag</b><br><font face='Courier New'>opcode 0001011</font><br><font face='Courier New'>funct3 000</font><br>"
+                "<font face='Courier New'>funct7 0000000</font><br>rd ← popcount(rs1)",
+                520, 200, 180, 130, FW)
+    dc = d.box("<b>decoder.vhdl</b> (+1 constant, 1 line changed)<br>custom-0 is cut up like an R-type instruction:<br>"
+               "<font face='Courier New' style='font-size:11px'>when alu_r_type | custom_0_type =&gt;</font>",
+               "<b>decoder.vhdl</b> (+1 Konstante, 1 Zeile geändert)<br>custom-0 wird wie ein R-Typ-Befehl zerlegt:<br>"
+               "<font face='Courier New' style='font-size:11px'>when alu_r_type | custom_0_type =&gt;</font>",
+               750, 100, 430, 80, CPU)
+    al = d.box("<b>alu.vhdl</b> (+14 lines)<br>the operation: a loop that counts 1-bits,<br>"
+               "synthesised as an adder tree",
+               "<b>alu.vhdl</b> (+14 Zeilen)<br>die Operation: eine Schleife, die 1-Bits zählt,<br>"
+               "als Addiererbaum synthetisiert",
+               750, 210, 430, 80, CPU)
+    ht = d.box("<b>hart.vhdl</b> (+4 lines)<br>rs2 to ALU input B · ALU result to rd · write enable",
+               "<b>hart.vhdl</b> (+4 Zeilen)<br>rs2 auf ALU-Eingang B · ALU-Ergebnis nach rd · Write-Enable",
+               750, 320, 430, 60, CPU)
+    d.box("<i>Without the hardware change the word still runs, and silently does the wrong thing (step 3).</i>",
+          "<i>Ohne die Hardware-Änderung läuft das Wort trotzdem, und tut stillschweigend das Falsche (Schritt 3).</i>",
+          750, 400, 430, 50, TEXT + "align=center;")
+    d.edge(c, g, "", "", EDGE)
+    d.edge(g, a, "", "", EDGE)
+    d.edge(a, o, "", "", EDGE)
+    d.edge(a, enc, "", "", ORTHO + "exitX=1;exitY=0.5;entryX=0;entryY=0.75;")
+    d.edge(enc, dc, "", "", ORTHO + "exitX=1;exitY=0.25;entryX=0;entryY=0.5;")
+    d.edge(dc, al, "", "", EDGE)
+    d.edge(al, ht, "", "", EDGE)
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]

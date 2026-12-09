@@ -516,11 +516,15 @@ Damit du weißt, wo die Vereinfachungen sind, wenn du arves mit einem echten Cor
   Unbekannte Befehle werden stillschweigend ignoriert (Schritt 3).
 - Das ROM wird byteweise adressiert, aber 32 Bit auf einmal gelesen, aus einer
   Simulationsdatei. So, wie es ist, ist es nicht für die Synthese gedacht.
+- Das RAM benutzt die volle 32-Bit-Adresse als Array-Index. Zwischen zwei Befehlen kann
+  die Adresse für einige Delta-Zyklen kurz ein übrig gebliebenes ALU-Ergebnis sein, und
+  GHDL hält mit „overflow detected“ an. Das Lab nimmt deshalb eine Kopie von `ram.vhdl`,
+  die nur die unteren 16 Adressbits dekodiert, wie es echte Hardware für 64 KiB Speicher tun würde.
 
 Ein vollständiger, gut dokumentierter RISC-V-Core in VHDL mit all dem ist **NEORV32**
 (siehe Quellen). Er ist der natürliche nächste Schritt nach arves.
 
-**Als Nächstes:** Tutorial C2 (kommt): der CPU einen Befehl hinzufügen und ihn aus C benutzen.
+**Als Nächstes:** [Tutorial C2](c2-ein-eigener-befehl.md): der CPU einen eigenen Befehl hinzufügen und ihn aus C benutzen.
 
 ## Quellen
 

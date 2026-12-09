@@ -78,6 +78,13 @@ wiederzufinden.
 | **Harris & Harris, *Digital Design and Computer Architecture, RISC-V Edition*** (Eintakt-, Mehrtakt- und Pipeline-RISC-V in SystemVerilog und VHDL), Begleitseite <https://pages.hmc.edu/harris/ddca/ddcarv.html> | C1 | abgerufen (Begleitseite); VHDL-Inhalt laut Verlagsbeschreibung |
 | **NEORV32**, RISC-V-Mikrocontroller in VHDL, BSD-3-Clause <https://github.com/stnolting/neorv32>, Datenblatt <https://stnolting.github.io/neorv32/> | C1 | abgerufen |
 | **GCC 15 entfernt die Nios-II-Portierung** (Commit-Ankündigung) <https://gcc.gnu.org/pipermail/gcc-cvs/2024-November/413482.html> | C1 | per Websuche gefunden (Mailinglisten-Archiv) |
+| **RISC-V ISA Manuals, Kapitel „RV32/64G Instruction Set Listings“**: „Major opcodes marked as custom-0 through custom-3 will be avoided by future standard extensions and are recommended for use by custom instruction-set extensions“. <https://docs.riscv.org/reference/isa/v20260120/unpriv/rv-32-64g.html> | C2 | abgerufen (Satz bestätigt) |
+| **RISC-V-Erweiterung „B“ für Bitmanipulation**, Zbb, Befehl `cpop` („Count set bits“). <https://docs.riscv.org/reference/isa/v20260120/unpriv/b-st-ext.html> | C2 | abgerufen |
+| **RISC-V-Erweiterung „C“**, „A 16-bit instruction with all bits zero is permanently reserved as an illegal instruction.“ <https://docs.riscv.org/reference/isa/v20260120/unpriv/c-st-ext.html> | C1 | abgerufen (Satz bestätigt) |
+| **GNU as: RISC-V-Befehlsformate** (`.insn r opcode7, funct3, funct7, rd, rs1, rs2`, `CUSTOM_0`) <https://sourceware.org/binutils/docs/as/RISC_002dV_002dFormats.html> | C2 | abgerufen |
+| **GCC: Extended Asm** <https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html> und **Simple Constraints** (`r`) <https://gcc.gnu.org/onlinedocs/gcc/Simple-Constraints.html> | C2 | abgerufen |
+| **GCC: Bit Operation Builtins** (`__builtin_popcount`) <https://gcc.gnu.org/onlinedocs/gcc/Bit-Operation-Builtins.html> | C2 | abgerufen |
+| **GCC Internals: Integer library routines** führt auch `__popcountsi2` auf (dieselbe Seite wie oben) | C2 | abgerufen |
 
 ## Quellcode in diesem Repository
 
