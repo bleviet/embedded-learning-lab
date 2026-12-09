@@ -22,6 +22,15 @@ Lies **ein Erklärungskapitel und probiere dann im Lab aus, was es beschreibt**.
 Tutorial 1 funktioniert am besten nach A1–A3, du kannst es aber auch zuerst machen,
 wenn du das System lieber laufen siehst, bevor du es studierst.
 
+### Teil H · Wie wir hierher kamen (Erklärung)
+
+Fang hier an, wenn du zuerst das große Bild willst: welches Problem jedes Konzept gelöst
+hat und was es gekostet hat.
+
+| # | Kapitel | Du verstehst | Diagramme |
+|---|---|---|---|
+| H0 | [Wie wir hierher kamen: die Probleme hinter den Konzepten](de/erklaerung/h0-wie-wir-hierher-kamen.md) | Speicherprogramm, Interrupts, Betriebssystem, virtueller Speicher, Cache, Bare Metal, RTOS, Bootloader und Device Tree, Multicore, Hypervisor, heterogene SoCs: jeweils als Problem → Lösung → Preis, von 1945 bis Versal | die Kette aus Problemen und Lösungen (animiert), die Konzepte auf einem Versal-Baustein |
+
 ### Teil A · Prozessor-Grundlagen (Erklärung)
 
 | # | Kapitel | Du verstehst danach | Grafiken |

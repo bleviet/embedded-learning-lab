@@ -60,6 +60,42 @@ If a link stops working, the document title and number are enough to find it aga
 | **AMD Adaptive Computing wiki: Xen Hypervisor** (Zynq UltraScale+ and Versal, dom0less, cache colouring) <https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842530/Xen+Hypervisor> | A5 | fetched (readable without login) |
 | **Versal Adaptive SoC Technical Reference Manual (AM011)** <https://docs.amd.com/r/en-US/am011-versal-acap-trm> | A6 | fetched (revision 2.0) |
 
+## Part H · How we got here (checked on 2026-12-09)
+
+| Claim in H0 | Source | Check |
+|---|---|---|
+| EDVAC *First Draft*, 30 June 1945: one internal memory for instructions and data | Computer History Museum, This Day in History <https://www.computerhistory.org/tdih/june/30/> | fetched |
+| Manchester Baby, first stored-program run on 21 June 1948 | University of Manchester <https://www.cs.manchester.ac.uk/about-us/history/baby/> | fetched ("made its first successful run of a program on 21 June 1948") |
+| UNIVAC 1103 (1953) often named first with interrupts; first I/O interrupts: NBS DYSEAC (1954) | Mark Smotherman, Interrupts <https://mark.people.clemson.edu/interrupts.html> | fetched (both statements on the page) |
+| GM-NAA I/O for the IBM 704, production 1956, "the first such system" | Robert L. Patrick, Operating Systems at Conception (CHM Software Preservation) <https://softwarepreservation.computerhistory.org/os/gm.html> | fetched |
+| Unix born in 1969 at Bell Labs | Dennis Ritchie, The Evolution of the Unix Time-sharing System (mirror) <https://www.read.seas.harvard.edu/~kohler/class/aosref/ritchie84evolution.pdf> | fetched ("Unix was born in 1969") |
+| Linux announced in August 1991 | Linus Torvalds, comp.os.minix <https://groups.google.com/g/comp.os.minix/c/dlNtH7RRrGA/m/SwRavCzVE7gJ> | fetched |
+| Atlas (1957–1962) invented virtual memory | IEEE Milestone <https://ethw.org/Milestones:Atlas_Computer_and_the_Invention_of_Virtual_Memory,_1957-1962> | fetched |
+| Wilkes 1965, first paper on cache ("slave memories") | Wilkes biography, Cambridge Computer Laboratory <https://www.cl.cam.ac.uk/archive/mvw1/short-biography.html>; IEEE Trans. EC-14(2), 1965, DOI 10.1109/PGEC.1965.264263 | fetched; citation via Crossref |
+| System/360 Model 85 first in the System/360 series with cache; announced 1968 | University of Edinburgh <https://homepages.inf.ed.ac.uk/rni/comp-arch/Stores/cache.html>; "first commercial" and the year only on Wikipedia <https://en.wikipedia.org/wiki/IBM_System/360_Model_85>, hence "generally regarded" | fetched |
+| Wulf & McKee, "Hitting the Memory Wall", 1995 | ACM SIGARCH CAN 23(1), DOI 10.1145/216585.216588; title confirmed at <https://www.complang.tuwien.ac.at/anton/memory-wall.html> | citation via Crossref; page fetched |
+| Intel 4004, first commercially available microprocessor, 1971 | Computer History Museum <https://www.computerhistory.org/revolution/digital-logic/12/285> | fetched |
+| TMS1000 MCU family announced 1974, based on the 1971 TMS1802 | Computer History Museum, Silicon Engine <https://www.computerhistory.org/siliconengine/general-purpose-microcontroller-family-is-announced/> | fetched |
+| VRTX, "the first commercially available RTOS" (year: early 1980s, not dated on the page) | Siemens Embedded blog <https://blogs.sw.siemens.com/embedded-software/2018/01/04/james-f-ready-rip> | fetched |
+| FreeRTOS started by Richard Barry around 2003 | FreeRTOS Kernel Book, ch. 1 <https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch01.md> | fetched |
+| PPCBoot (2000) renamed "Das U-Boot" in 2002 | PPCBoot news on SourceForge <https://sourceforge.net/p/ppcboot/news> | fetched (2000-07-23 and 2002-10-31 entries) |
+| Device tree from Open Firmware (IEEE 1275-1994); flattened device tree 2005 (PowerPC) | Linux kernel docs <https://docs.kernel.org/devicetree/usage-model.html>; Oracle OpenBoot <https://docs.oracle.com/cd/E19253-01/816-1177-10/overview.html> | fetched |
+| Torvalds on "pointless platform code" (March 2011); ARM device tree support merged 2011 | LKML <https://lkml.iu.edu/hypermail/linux/kernel/1103.3/03692.html>; LWN <https://lwn.net/Articles/439314/>; LKML pull request <https://lkml.iu.edu/hypermail/linux/kernel/1105.3/01183.html> | fetched |
+| IBM POWER4: two cores on one chip, "an industry first"; launched 2001 | IBM history <https://www.ibm.com/history/power> | fetched |
+| Sutter, The Free Lunch Is Over (DDJ, March 2005): "turning en masse to hyperthreading and multicore" | <http://www.gotw.ca/publications/concurrency-ddj.htm> | fetched |
+| End of rising clock rates: "the failure of Dennard scaling" | IEEE Spectrum (Hennessy) <https://spectrum.ieee.org/power-problems-might-drive-chip-specialization> | fetched (no year on the page; the chapter says "mid-2000s") |
+| CP-40 in production January 1967; VM/370 announced 2 August 1972 | Melinda Varian, VM and the VM Community <https://www.leeandmelindavarian.com/Melinda/neuvm.pdf> | fetched |
+| Popek & Goldberg, CACM 17(7), July 1974 | <https://course.ece.cmu.edu/~ece845/docs/p412-popek.pdf> | fetched |
+| Xen and the Art of Virtualization, 2003 | <https://www.cl.cam.ac.uk/research/srg/netos/papers/2003-xensosp.pdf> | fetched |
+| Intel VT-x, November 2005 | Intel press release <https://www.intel.com/pressroom/archive/releases/2005/20051114comp.htm> | fetched |
+| Cortex-A15 announced September 2010 with hardware virtualization support; ARMv8 announced October 2011 | <https://phys.org/news/2010-09-arm-unveils-cortex-a15-mpcore-processor.html>; <https://www.computerworld.com/article/1536136/arm-goes-64-bit-with-new-armv8-chip-architecture.html>; EL2 for virtualization: <https://docs.kernel.org/arch/arm64/booting.html> | fetched |
+| Nios introduced September 2000; MicroBlaze unveiled April 2001 | Design & Reuse <https://www.design-reuse.com/news/785/altera-taps-into-linux-ethernet-markets-niostm-embedded-processor-core.html>, <https://www.design-reuse.com/news/811/xilinx-kindles-microblaze-combat-altera-nios.html> | fetched |
+| Zynq-7000 announced March 2011 (Cortex-A9 + programmable logic); Versal unveiled October 2018 | <https://www.design-reuse.com/news/25787/xilinx-extensible-processing-platform.html>; <https://www.edge-ai-vision.com/2018/10/xilinx-unveils-versal-the-first-in-a-new-category-of-platforms-delivering-rapid-innovation-with-software-programmability-and-scalable-ai-inference/> | fetched |
+| Versal APU: two A72 cores (v8-A), own L1 per core, 1 MB L2; RPU dual R5F, lock-step option, TCM for deterministic behaviour; PMC RCU runs BootROM, then the PLM | AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/Application-Processing-Unit>, <https://docs.amd.com/r/en-US/am011-versal-acap-trm/APU-MPCore-Functional-Units>, <https://docs.amd.com/r/en-US/am011-versal-acap-trm/Real-time-Processing-Unit>, <https://docs.amd.com/r/en-US/am011-versal-acap-trm/PMC-Subsystem> | fetched |
+| Versal AI Engine tiles with VLIW vector (SIMD) processors; virtualization on the APU with EL2 | <https://docs.amd.com/r/en-US/am011-versal-acap-trm/AI-Engine>, <https://docs.amd.com/r/en-US/am011-versal-acap-trm/Virtualization> | fetched |
+| Hennessy & Patterson, 6th edition | <https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1> | fetched |
+| CHM Timeline of Computer History | <https://www.computerhistory.org/timeline/> | fetched |
+
 ## Part C · Building a CPU (checked on 2026-12-09)
 
 | Reference | Used in | Check |

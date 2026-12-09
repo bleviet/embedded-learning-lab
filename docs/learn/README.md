@@ -22,6 +22,15 @@ Read **one explanation chapter, then try what it describes in the lab**. Tutoria
 works best after A1–A3, but you can do it first if you'd rather see the system running
 before you study it.
 
+### Part H · How we got here (explanation)
+
+Start here if you want the big picture first: which problem each concept solved, and
+what it cost.
+
+| # | Chapter | You will understand | Diagrams |
+|---|---|---|---|
+| H0 | [How we got here: the problems behind the concepts](en/explanation/h0-how-we-got-here.md) | stored program, interrupts, OS, virtual memory, cache, bare metal, RTOS, boot loader and device tree, multicore, hypervisor, heterogeneous SoCs: each as problem → solution → price, from 1945 to Versal | the chain of problems and solutions (animated), the concepts on one Versal device |
+
 ### Part A · Processor fundamentals (explanation)
 
 | # | Chapter | You will understand | Diagrams |

@@ -925,6 +925,142 @@ def c3_trap_path(d: Diagram):
 
 
 # =====================================================================================
+# H0 — how we got here
+# =====================================================================================
+# (era, problem en/de, driver?, solution en/de, price en/de, price leads to next problem?)
+H0_ROWS = [
+    ("1945–48", "Changing the job means<br>rewiring the machine", "Eine neue Aufgabe heißt:<br>die Maschine neu verdrahten", False,
+     "<b>Stored program</b>: instructions are data in memory<br><font style='font-size:11px'>EDVAC report 1945 · Manchester Baby 1948</font>",
+     "<b>Speicherprogramm</b>: Befehle sind Daten im Speicher<br><font style='font-size:11px'>EDVAC-Bericht 1945 · Manchester Baby 1948</font>",
+     "the CPU waits while slow<br>devices work", "die CPU wartet, während langsame<br>Geräte arbeiten", True),
+    ("1953–54", None, None, False,
+     "<b>Interrupts</b>: the device reports when it's done<br><font style='font-size:11px'>UNIVAC 1103 1953 · DYSEAC 1954</font>",
+     "<b>Interrupts</b>: das Gerät meldet, wenn es fertig ist<br><font style='font-size:11px'>UNIVAC 1103 1953 · DYSEAC 1954</font>",
+     "every program drives devices<br>and interrupts itself", "jedes Programm bedient Geräte<br>und Interrupts selbst", True),
+    ("1956–69", None, None, False,
+     "<b>Operating system</b>: one program manages the machine<br><font style='font-size:11px'>GM-NAA I/O 1956 · Unix 1969 · Linux 1991</font>",
+     "<b>Betriebssystem</b>: ein Programm verwaltet die Maschine<br><font style='font-size:11px'>GM-NAA I/O 1956 · Unix 1969 · Linux 1991</font>",
+     "programs share one machine:<br>one bug can hit all", "Programme teilen eine Maschine:<br>ein Fehler trifft alle", True),
+    ("1962", None, None, False,
+     "<b>Privilege levels + virtual memory</b>: each program in its own address space<br><font style='font-size:11px'>Atlas 1962</font>",
+     "<b>Privilegstufen + virtueller Speicher</b>: jedes Programm im eigenen Adressraum<br><font style='font-size:11px'>Atlas 1962</font>",
+     "more memory accesses, and<br>memory is slower than the CPU", "mehr Speicherzugriffe, und der<br>Speicher ist langsamer als die CPU", True),
+    ("1965–69", None, None, False,
+     "<b>Cache</b>: a small fast copy of recently used memory<br><font style='font-size:11px'>Wilkes 1965 · IBM System/360 Model 85, 1968</font>",
+     "<b>Cache</b>: eine kleine, schnelle Kopie des zuletzt genutzten Speichers<br><font style='font-size:11px'>Wilkes 1965 · IBM System/360 Model 85, 1968</font>",
+     "copies can disagree; timing<br>depends on history", "Kopien können sich widersprechen;<br>das Timing hängt von der Vorgeschichte ab", False),
+    ("1971–74", "A computer is too big and expensive<br>to put inside a product", "Ein Computer ist zu groß und teuer,<br>um in ein Produkt zu passen", True,
+     "<b>Microcontroller</b>: CPU, memory, I/O on one chip; <b>bare metal</b><br><font style='font-size:11px'>Intel 4004 1971 · TI TMS1000 1974</font>",
+     "<b>Mikrocontroller</b>: CPU, Speicher, I/O auf einem Chip; <b>Bare Metal</b><br><font style='font-size:11px'>Intel 4004 1971 · TI TMS1000 1974</font>",
+     "one main loop for every job:<br>deadlines get in each other's way", "eine Hauptschleife für alles:<br>Deadlines kommen sich in die Quere", True),
+    ("1980s", None, None, False,
+     "<b>RTOS</b>: tasks with priorities, a scheduler on the timer interrupt<br><font style='font-size:11px'>VRTX early 1980s · FreeRTOS ~2003</font>",
+     "<b>RTOS</b>: Tasks mit Prioritäten, ein Scheduler am Timer-Interrupt<br><font style='font-size:11px'>VRTX Anfang der 1980er · FreeRTOS ~2003</font>",
+     "more code, but every deadline<br>can be calculated", "mehr Code, aber jede Deadline<br>lässt sich berechnen", False),
+    ("1994–2011", "One OS kernel, thousands of<br>different boards", "Ein Betriebssystemkern, tausende<br>verschiedene Boards", True,
+     "<b>Boot loader + device tree</b>: hardware described as data, not code<br><font style='font-size:11px'>Open Firmware 1994 · PPCBoot 2000 → U-Boot 2002 · Arm Linux 2011</font>",
+     "<b>Bootloader + Device Tree</b>: Hardware als Daten beschrieben, nicht als Code<br><font style='font-size:11px'>Open Firmware 1994 · PPCBoot 2000 → U-Boot 2002 · Arm-Linux 2011</font>",
+     "a long boot chain of stages<br>that must trust each other", "eine lange Boot-Kette aus Stufen,<br>die einander vertrauen müssen", False),
+    ("2001–05", "Clock frequency stops rising:<br>the chip gets too hot", "Die Taktfrequenz steigt nicht mehr:<br>der Chip wird zu heiß", True,
+     "<b>Multicore</b>: several CPUs on one chip, sharing memory<br><font style='font-size:11px'>IBM POWER4 2001 · \"The Free Lunch Is Over\" 2005</font>",
+     "<b>Multicore</b>: mehrere CPUs auf einem Chip, mit gemeinsamem Speicher<br><font style='font-size:11px'>IBM POWER4 2001 · „The Free Lunch Is Over“ 2005</font>",
+     "cache coherency, locks, races;<br>more cores than one system needs", "Cache-Kohärenz, Locks, Races;<br>mehr Kerne, als ein System braucht", True),
+    ("1967 · 2003–11", None, None, False,
+     "<b>Hypervisor</b>: several operating systems on one machine, isolated<br><font style='font-size:11px'>CP-40 1967 · Popek &amp; Goldberg 1974 · Xen 2003 · VT-x 2005 · Cortex-A15 2010</font>",
+     "<b>Hypervisor</b>: mehrere Betriebssysteme auf einer Maschine, isoliert<br><font style='font-size:11px'>CP-40 1967 · Popek &amp; Goldberg 1974 · Xen 2003 · VT-x 2005 · Cortex-A15 2010</font>",
+     "two-stage translation,<br>virtual devices, overhead", "zweistufige Übersetzung,<br>virtuelle Geräte, Overhead", False),
+    ("2000–18", "One kind of core can't do every job<br>well; fixed hardware can't change", "Eine Art Kern kann nicht alles gut;<br>feste Hardware lässt sich nicht ändern", True,
+     "<b>Soft cores, heterogeneous SoCs</b>: CPUs + FPGA logic + accelerators<br><font style='font-size:11px'>Nios 2000 · MicroBlaze 2001 · Zynq-7000 2011 · Versal 2018</font>",
+     "<b>Soft-Cores, heterogene SoCs</b>: CPUs + FPGA-Logik + Beschleuniger<br><font style='font-size:11px'>Nios 2000 · MicroBlaze 2001 · Zynq-7000 2011 · Versal 2018</font>",
+     "partitioning: which job runs where,<br>and how the parts talk", "Partitionierung: welche Aufgabe wo läuft,<br>und wie die Teile reden", False),
+]
+
+
+@diagram
+def h0_chain(d: Diagram):
+    d.box("Every solution creates the next problem", "Jede Lösung erzeugt das nächste Problem",
+          20, 10, 1180, 36, TITLE)
+    hdr = TEXT + "fontStyle=1;fontSize=13;"
+    d.box("Era", "Zeit", 20, 52, 110, 24, hdr)
+    d.box("Problem", "Problem", 140, 52, 270, 24, hdr)
+    d.box("Solution (and its first examples)", "Lösung (und ihre ersten Beispiele)", 450, 52, 440, 24, hdr)
+    d.box("Price: what it costs", "Preis: was sie kostet", 930, 52, 270, 24, hdr)
+    y0, step, h = 80, 74, 58
+    prev = None  # (box id, en, de) of the previous price, if it leads on
+    for i, (era, pen, pde, driver, sen, sde, cen, cde, chain) in enumerate(H0_ROWS):
+        y = y0 + i * step
+        d.box(era, era.replace("1980s", "1980er"), 20, y, 110, h, TEXT + "verticalAlign=middle;fontSize=12;fontStyle=1;")
+        if pen is None:  # the price of the row above is this row's problem
+            pb = d.box(prev[1], prev[2], 140, y, 270, h, RED + "fontSize=12;")
+            d.edge(prev[0], pb, style=EDGE + FLOW + "edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
+                   "strokeColor=#b85450;strokeWidth=1.5;")
+        else:
+            pb = d.box(pen, pde, 140, y, 270, h, RED + "fontSize=12;" + ("dashed=1;" if driver else ""))
+        sb = d.box(sen, sde, 450, y, 440, h, CPU + "fontSize=12;")
+        cb = d.box(cen, cde, 930, y, 270, h, FW + "fontSize=12;")
+        d.edge(pb, sb, style=EDGE)
+        d.edge(sb, cb, style=EDGE)
+        prev = (cb, cen, cde) if chain else None
+        if not chain and i + 1 < len(H0_ROWS) and H0_ROWS[i + 1][1] is None:
+            raise ValueError("row without problem must follow a chained price")
+    d.box("A red arrow: the price becomes the next problem. A <b>dashed problem</b> came from outside: "
+          "new technology, physics or a new market.",
+          "Ein roter Pfeil: Der Preis wird zum nächsten Problem. Ein <b>gestricheltes Problem</b> kam von außen: "
+          "neue Technik, Physik oder ein neuer Markt.",
+          140, y0 + len(H0_ROWS) * step, 1060, 30, TEXT + "fontSize=12;")
+
+
+@diagram
+def h0_versal_map(d: Diagram):
+    d.box("Where the concepts live on one Versal device", "Wo die Konzepte auf einem Versal-Baustein wohnen",
+          20, 10, 1180, 36, TITLE)
+    # boot chain strip
+    d.box("Boot chain (A6, T1)", "Boot-Kette (A6, T1)", 20, 55, 1180, 85, GROUP)
+    steps = [("BootROM<br><font style='font-size:11px'>in the PMC</font>", "BootROM<br><font style='font-size:11px'>im PMC</font>", FW),
+             ("PLM<br><font style='font-size:11px'>loads the PDI, PL bitstream</font>", "PLM<br><font style='font-size:11px'>lädt PDI, PL-Bitstream</font>", FW),
+             ("TF-A<br><font style='font-size:11px'>EL3</font>", "TF-A<br><font style='font-size:11px'>EL3</font>", FW),
+             ("U-Boot<br><font style='font-size:11px'>+ device tree</font>", "U-Boot<br><font style='font-size:11px'>+ Device Tree</font>", FW),
+             ("Xen<br><font style='font-size:11px'>EL2, hypervisor</font>", "Xen<br><font style='font-size:11px'>EL2, Hypervisor</font>", XEN),
+             ("dom0 Linux<br><font style='font-size:11px'>EL1, operating system</font>", "dom0-Linux<br><font style='font-size:11px'>EL1, Betriebssystem</font>", SW)]
+    ids = [d.box(en, de, 40 + i * 195, 85, 170, 45, st + "fontSize=12;") for i, (en, de, st) in enumerate(steps)]
+    for a, b in zip(ids, ids[1:]):
+        d.edge(a, b, style=EDGE + FLOW)
+
+    d.box("Versal device", "Versal-Baustein", 20, 155, 1180, 430, GROUP)
+    d.box("<b>PMC</b>, platform management controller<br>ROM code unit runs the BootROM,<br>then the PLM takes control<br><br>"
+          "<i>stored program, boot chain</i>",
+          "<b>PMC</b>, Platform Management Controller<br>die ROM-Code-Unit führt das BootROM aus,<br>dann übernimmt der PLM<br><br>"
+          "<i>Speicherprogramm, Boot-Kette</i>",
+          40, 190, 260, 150, FW + "fontSize=12;")
+    d.box("<b>APU</b>: 2 × Cortex-A72 (Armv8-A)<br>own L1 cache per core, shared 1 MB L2,<br>MMU with two stages, EL0–EL3<br><br>"
+          "<i>multicore, cache coherency, virtual memory, privilege levels, hypervisor (Xen), operating system (Linux)</i>",
+          "<b>APU</b>: 2 × Cortex-A72 (Armv8-A)<br>eigener L1-Cache pro Kern, gemeinsamer 1-MB-L2,<br>MMU mit zwei Stufen, EL0–EL3<br><br>"
+          "<i>Multicore, Cache-Kohärenz, virtueller Speicher, Privilegstufen, Hypervisor (Xen), Betriebssystem (Linux)</i>",
+          320, 190, 440, 150, CPU + "fontSize=12;")
+    d.box("<b>RPU</b>: 2 × Cortex-R5F<br>dual or lock-step,<br>tightly coupled memory (TCM)<br>for deterministic timing<br><br>"
+          "<i>bare metal, RTOS, interrupts</i>",
+          "<b>RPU</b>: 2 × Cortex-R5F<br>getrennt oder im Lock-Step,<br>eng gekoppelter Speicher (TCM)<br>für deterministisches Timing<br><br>"
+          "<i>Bare Metal, RTOS, Interrupts</i>",
+          780, 190, 400, 150, CPU + "fontSize=12;")
+    d.box("<b>Programmable logic (PL)</b><br>your IP cores with register banks and <font face='Courier New'>irq</font> pins;<br>"
+          "soft cores such as MicroBlaze or NEORV32 (C1–C3)<br><br><i>interrupts, memory-mapped I/O, soft cores, custom instructions</i>",
+          "<b>Programmierbare Logik (PL)</b><br>deine IP-Cores mit Registerbänken und <font face='Courier New'>irq</font>-Pins;<br>"
+          "Soft-Cores wie MicroBlaze oder NEORV32 (C1–C3)<br><br><i>Interrupts, Memory-Mapped I/O, Soft-Cores, eigene Befehle</i>",
+          40, 400, 560, 130, PER + "fontSize=12;")
+    d.box("<b>AI Engines</b><br>an array of tiles, each with<br>a VLIW vector (SIMD) processor<br><br>"
+          "<i>heterogeneous computing: the right core for the job</i>",
+          "<b>AI Engines</b><br>ein Feld aus Kacheln, jede mit<br>einem VLIW-Vektor-(SIMD-)Prozessor<br><br>"
+          "<i>heterogenes Rechnen: der passende Kern für die Aufgabe</i>",
+          620, 400, 560, 130, MEM + "fontSize=12;")
+    d.box("interconnect (coherent for APU caches) · DDR memory · GIC interrupt controller",
+          "Interconnect (kohärent für die APU-Caches) · DDR-Speicher · GIC-Interrupt-Controller",
+          40, 355, 1140, 30, SW + "fontSize=12;")
+    d.box("<i>Each italic line names the concepts from the chain diagram that you'll meet in that block.</i>",
+          "<i>Jede kursive Zeile nennt die Konzepte aus dem Ketten-Diagramm, die dir in diesem Block begegnen.</i>",
+          40, 545, 1140, 30, TEXT + "fontSize=12;align=center;")
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]
