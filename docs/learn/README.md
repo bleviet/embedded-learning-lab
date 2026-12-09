@@ -31,6 +31,7 @@ what it cost.
 |---|---|---|---|
 | H0 | [How we got here: the problems behind the concepts](en/explanation/h0-how-we-got-here.md) | stored program, interrupts, OS, virtual memory, cache, bare metal, RTOS, boot loader and device tree, multicore, hypervisor, heterogeneous SoCs: each as problem → solution → price, from 1945 to Versal | the chain of problems and solutions (animated), the concepts on one Versal device |
 | H1 | [The cache: a copy close by](en/tutorials/h1-cache.md) (tutorial, lab) | NEORV32's data cache in front of a slow memory you write in VHDL: uncached, cold and warm (56 → 21 → 15 cycles per load), spatial locality and when the cache loses, the working-set cliff and conflict misses, stale data next to a DMA device and how clean/invalidate fix it | the lab testbench, an address lookup (tag, index, offset) |
+| H2 | [Bare metal vs. RTOS: who decides what runs next](en/tutorials/h2-baremetal-rtos.md) (tutorial, lab) | one job (a fast event with a deadline, a slow event, background work) in four designs: super-loop, interrupts, foreground/background, FreeRTOS; measured by the testbench in cycles. The RTOS's price (about 1300 cycles per wake-up, traced), the handler/task split, preemption with a background job you can't split, rate-monotonic priorities | the same events in four designs (timeline), one event's path through FreeRTOS |
 
 ### Part A · Processor fundamentals (explanation)
 

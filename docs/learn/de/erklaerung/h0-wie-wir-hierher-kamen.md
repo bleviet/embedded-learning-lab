@@ -316,11 +316,12 @@ Ein Versal-Baustein enthält den größten Teil der Kette:
 | virtueller Speicher, MMU | [A5](a5-virtueller-speicher-und-mmu.md) | [Tutorial 1](../tutorials/t1-erster-boot.md): was der Hypervisor versteckt |
 | Betriebssystem, Boot-Kette | [A6](a6-was-ein-betriebssystem-tut.md) | [Tutorial 1](../tutorials/t1-erster-boot.md): Xen und dom0 booten |
 | Soft-Cores, eigene Befehle | | [C2](../tutorials/c2-ein-eigener-befehl.md), [C3](../tutorials/c3-neorv32.md), Schritt 6 |
+| Bare Metal, RTOS, Prioritäten | §7, §8 oben | [H2](../tutorials/h2-bare-metal-und-rtos.md): eine Aufgabe als Super-Loop, mit Interrupts und mit FreeRTOS, in Takten gemessen |
 | Cache, Lokalität, Kohärenz | §6 oben | [H1](../tutorials/h1-der-cache.md): ein Datencache vor einem langsamen Speicher, und veraltete Daten neben einem DMA-Gerät |
 
-Die Konzepte, die noch kein Kapitel oder Lab haben (Bare Metal vs. RTOS, Multicore),
-bekommen in diesem Teil eigene Kapitel, so wie der Cache in H1, jedes mit einem Experiment, das du
-auf NEORV32 in GHDL ausführen kannst.
+Multicore, das Konzept ohne eigenes Kapitel oder Lab, bekommt in diesem Teil ein eigenes
+Kapitel, so wie der Cache in H1 und Bare Metal vs. RTOS in H2, mit einem Experiment, das
+du auf NEORV32 in GHDL ausführen kannst.
 
 ## Prüfe dein Verständnis
 

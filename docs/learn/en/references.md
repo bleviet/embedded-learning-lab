@@ -114,6 +114,21 @@ If a link stops working, the document title and number are enough to find it aga
 | Linux streaming DMA: `dma_sync_single_for_cpu()` / `_for_device()` on non-coherent systems | <https://docs.kernel.org/core-api/dma-api-howto.html> | fetched |
 | Caches make WCET depend on execution history | Wilhelm et al., ACM TECS 7(3), 2008 <https://doi.org/10.1145/1347375.1347389> | fetched (author PDF) |
 
+### H2 · Bare metal vs. RTOS (checked on 2026-12-10)
+
+| Claim in H2 | Source | Check |
+|---|---|---|
+| All cycle, latency, background and size numbers; the FreeRTOS wake-up path | the lab itself, `docs/learn/examples/h2-baremetal-rtos`, and NEORV32's instruction trace | run on 2026-12-10 |
+| FreeRTOS: fixed-priority preemptive scheduling, the highest-priority ready task runs; time slicing between equal priorities on the tick | <https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/01-Tasks-and-co-routines/04-Task-scheduling> | fetched (website source) |
+| `vTaskNotifyGiveFromISR` sets `pxHigherPriorityTaskWoken`; `portYIELD_FROM_ISR` returns directly to the woken task | <https://www.freertos.org/Documentation/02-Kernel/04-API-references/05-Direct-to-task-notifications/02-vTaskNotifyGiveFromISR> | fetched (website source) |
+| FreeRTOS kernel under the MIT license (since V10, November 2017) | <https://aws.amazon.com/blogs/opensource/announcing-freertos-kernel-v10/> | fetched |
+| RISC-V port: `portYIELD_FROM_ISR` calls `vTaskSwitchContext`; non-timer interrupts go to `freertos_risc_v_application_interrupt_handler` | FreeRTOS-Kernel `c47de1b`, `portable/GCC/RISC-V/portmacro.h`, `portASM.S` <https://github.com/FreeRTOS/FreeRTOS-Kernel> | source read |
+| NEORV32's FreeRTOS example: kernel as git submodule, application interrupt/exception hooks | <https://github.com/stnolting/neorv32/blob/v1.13.9/sw/example/freeRTOS/README.md> | fetched |
+| "Foreground/background systems or super-loops"; ISRs = foreground | Micrium µC/OS-III docs <https://micrium.atlassian.net/wiki/spaces/osiiidoc/pages/131320/Foreground-Background+Systems> | fetched |
+| Liu & Layland, J. ACM 20(1):46–61, January 1973: rate-monotonic priorities (shorter period → higher priority), optimal among fixed-priority assignments; utilisation bound for n tasks n(2<sup>1/n</sup> − 1) | <https://doi.org/10.1145/321738.321743> | record fetched; theorem wording from course notes (secondary) |
+| Mars Pathfinder 1997: resets from priority inversion, fixed by enabling priority inheritance | Jones <https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html>; Reeves <https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html> | fetched |
+| AMD: FreeRTOS BSP in Vitis for APU and RPU, standalone libraries; not supported on Versal Prime/AI Edge Gen 2 | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/FreeRTOS-Software-Stack-for-Versal-Devices> | fetched |
+
 ## Part C · Building a CPU (checked on 2026-12-09)
 
 | Reference | Used in | Check |

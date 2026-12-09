@@ -1184,6 +1184,115 @@ def h1_lookup(d: Diagram):
 
 
 # =====================================================================================
+# H2 — bare metal vs. RTOS
+# =====================================================================================
+H2_SCALE = 0.135   # pixels per clock cycle
+H2_X0 = 250        # x of cycle 0
+
+
+def _h2_seg(d, y, t0, t1, en, de, style):
+    return d.box(en, de, H2_X0 + t0 * H2_SCALE, y, (t1 - t0) * H2_SCALE, 34, style + "fontSize=11;rounded=0;")
+
+
+@diagram
+def h2_timeline(d: Diagram):
+    d.box("One slow event at cycle 0, one fast event at cycle 1000: who answers when?",
+          "Ein langsames Ereignis bei Takt 0, ein schnelles bei Takt 1000: wer antwortet wann?", 20, 10, 1180, 36, TITLE)
+    # time axis
+    for t in range(0, 7001, 1000):
+        x = H2_X0 + t * H2_SCALE
+        d.box(f"{t}", f"{t}", x - 25, 56, 50, 18, TEXT + "fontSize=11;align=center;")
+    # event lines
+    d.line(H2_X0, 76, H2_X0, 520, "", "", "endArrow=none;html=1;dashed=1;strokeColor=#d79b00;strokeWidth=2;")
+    d.line(H2_X0 + 1000 * H2_SCALE, 76, H2_X0 + 1000 * H2_SCALE, 520, "", "",
+           "endArrow=none;html=1;dashed=1;strokeColor=#b85450;strokeWidth=2;")
+    d.box("<font color='#d79b00'><b>slow event</b></font>", "<font color='#d79b00'><b>langsames Ereignis</b></font>",
+          H2_X0 - 60, 520, 120, 20, TEXT + "fontSize=11;align=center;")
+    d.box("<font color='#b85450'><b>fast event</b> (deadline 2500)</font>", "<font color='#b85450'><b>schnelles Ereignis</b> (Deadline 2500)</font>",
+          H2_X0 + 1000 * H2_SCALE - 90, 520, 180, 20, TEXT + "fontSize=11;align=center;")
+
+    BG, SLOW, FAST, ISR, OS = SW, PER, MEM, FW, XEN
+    rows = [
+        ("<b>1 · super-loop</b><br>no interrupts", "<b>1 · Super-Loop</b><br>keine Interrupts",
+         [(0, 300, "bg", "bg", BG), (300, 3340, "slow work (polled)", "langsame Arbeit (gepollt)", SLOW),
+          (3340, 3860, "bg", "bg", BG), (3860, 3950, "", "", FAST), (3950, 4470, "bg", "bg", BG)],
+         "fast: ≈ 2900", "schnell: ≈ 2900"),
+        ("<b>2 · interrupts</b><br>all work in the handler", "<b>2 · Interrupts</b><br>alles im Handler",
+         [(0, 300, "entry", "Eintritt", ISR), (300, 3340, "slow work in the handler (interrupts off)", "langsame Arbeit im Handler (Interrupts aus)", SLOW),
+          (3340, 3640, "", "", ISR), (3640, 3700, "", "", FAST), (3700, 4200, "bg", "bg", BG)],
+         "fast: ≈ 2700", "schnell: ≈ 2700"),
+        ("<b>3 · interrupts + deferred</b><br>handler sets a flag", "<b>3 · Interrupts + verschoben</b><br>Handler setzt ein Flag",
+         [(0, 300, "flag", "Flag", ISR), (300, 520, "bg", "bg", BG), (520, 1000, "slow", "langsam", SLOW),
+          (1000, 1340, "", "", ISR), (1340, 1400, "", "", FAST), (1400, 4000, "slow work, continued", "langsame Arbeit, weiter", SLOW),
+          (4000, 4500, "bg", "bg", BG)],
+         "fast: ≈ 400", "schnell: ≈ 400"),
+        ("<b>4 · FreeRTOS</b><br>three tasks", "<b>4 · FreeRTOS</b><br>drei Tasks",
+         [(0, 1300, "handler + switch to slow", "Handler + Wechsel zu slow", OS), (1300, 2600, "handler + switch to fast", "Handler + Wechsel zu fast", OS),
+          (2600, 2680, "", "", FAST), (2680, 3900, "fast blocks", "fast blockiert", OS),
+          (3900, 6940, "slow task", "Task slow", SLOW), (6940, 7000, "", "", BG)],
+         "fast: ≈ 1700", "schnell: ≈ 1700"),
+    ]
+    y = 90
+    for en, de, segs, len_en, len_de in rows:
+        d.box(en, de, 20, y, 220, 50, TEXT + "fontSize=12;verticalAlign=middle;")
+        for t0, t1, sen, sde, st in segs:
+            _h2_seg(d, y + 8, t0, t1, sen, sde, st)
+        # where the fast answer happens: the green segment
+        fa = [s for s in segs if s[4] is FAST][0]
+        xa = H2_X0 + fa[0] * H2_SCALE
+        d.line(H2_X0 + 1000 * H2_SCALE, y + 50, xa, y + 50, len_en, len_de,
+               EDGE + FLOW + "strokeColor=#b85450;strokeWidth=2;fontSize=11;fontColor=#b85450;")
+        y += 105
+    legend = [("background work", "Hintergrundarbeit", BG), ("slow work", "langsame Arbeit", SLOW),
+              ("fast answer", "schnelle Antwort", FAST), ("interrupt handler", "Interrupt-Handler", ISR),
+              ("RTOS: save, notify, switch, restore", "RTOS: sichern, benachrichtigen, wechseln, wiederherstellen", OS)]
+    x = 250
+    for en, de, st in legend:
+        d.box(en, de, x, 550, 175 if st is not OS else 300, 24, st + "fontSize=11;rounded=0;")
+        x += 185
+    d.box("Schematic, with the lab's measured costs: slow work 3036 cycles, background unit 516, handler entry about 300, "
+          "RTOS wake-up about 1300, blocking about 1200. Red arrow: how long the fast event waited.",
+          "Schematisch, mit den im Lab gemessenen Kosten: langsame Arbeit 3036 Takte, Hintergrund-Einheit 516, Handler-Eintritt etwa 300, "
+          "RTOS-Aufwecken etwa 1300, Blockieren etwa 1200. Roter Pfeil: wie lange das schnelle Ereignis gewartet hat.",
+          20, 585, 1180, 36, TEXT + "fontSize=12;")
+
+
+@diagram
+def h2_rtos_path(d: Diagram):
+    d.box("A fast event through FreeRTOS on NEORV32: from the GPIO edge to the answer (instruction trace, clock cycles)",
+          "Ein schnelles Ereignis durch FreeRTOS auf NEORV32: von der GPIO-Flanke bis zur Antwort (Befehls-Trace, Taktzyklen)",
+          20, 10, 1180, 36, TITLE)
+    d.box("wake-up: about 1330 cycles (measured minimum: 1333)", "Aufwecken: etwa 1330 Takte (gemessenes Minimum: 1333)",
+          20, 60, 1180, 200, GROUP)
+    s = [
+        ("<b>trap entry</b><br>save 31 registers<br>on the task's stack<br><b>≈ 200</b>", "<b>Trap-Eintritt</b><br>31 Register auf den<br>Stack des Tasks<br><b>≈ 200</b>", FW),
+        ("<b>dispatch</b><br>not the timer →<br>application handler,<br>read + clear GPIO<br><b>≈ 180</b>", "<b>Verteilen</b><br>nicht der Timer →<br>Application-Handler,<br>GPIO lesen + löschen<br><b>≈ 180</b>", FW),
+        ("<b>vTaskNotify-<br>GiveFromISR</b><br>task: blocked → ready<br><b>≈ 280</b>", "<b>vTaskNotify-<br>GiveFromISR</b><br>Task: blockiert → bereit<br><b>≈ 280</b>", XEN),
+        ("<b>vTaskSwitchContext</b><br>highest ready priority<br>(count leading zeros)<br><b>≈ 230</b>", "<b>vTaskSwitchContext</b><br>höchste bereite Priorität<br>(führende Nullen zählen)<br><b>≈ 230</b>", XEN),
+        ("<b>restore</b><br>31 registers of the<br>fast task, mret<br><b>≈ 230</b>", "<b>Wiederherstellen</b><br>31 Register des<br>Tasks fast, mret<br><b>≈ 230</b>", FW),
+        ("<b>ulTaskNotifyTake</b><br>returns in the task<br><b>≈ 120</b><br>then the answer: <b>≈ 90</b>", "<b>ulTaskNotifyTake</b><br>kehrt im Task zurück<br><b>≈ 120</b><br>dann die Antwort: <b>≈ 90</b>", MEM),
+    ]
+    ids = [d.box(en, de, 40 + i * 193, 100, 175, 125, st + "fontSize=12;") for i, (en, de, st) in enumerate(s)]
+    for a, b in zip(ids, ids[1:]):
+        d.edge(a, b, style=EDGE + FLOW)
+    d.box("and back: the task calls ulTaskNotifyTake again, has nothing to do and blocks (lists, then a yield by ecall = another trap): about 1200 cycles",
+          "und zurück: der Task ruft wieder ulTaskNotifyTake, hat nichts zu tun und blockiert (Listen, dann ein Yield per ecall = noch ein Trap): etwa 1200 Takte",
+          40, 230, 1140, 24, TEXT + "fontSize=12;align=center;")
+
+    d.box("answered in the handler (-DANSWER_IN_ISR): about 460 cycles", "im Handler beantwortet (-DANSWER_IN_ISR): etwa 460 Takte",
+          20, 280, 1180, 150, GROUP)
+    t = [("<b>trap entry</b><br>save 31 registers<br><b>≈ 200</b>", "<b>Trap-Eintritt</b><br>31 Register sichern<br><b>≈ 200</b>", FW),
+         ("<b>dispatch</b>, read GPIO,<br><b>answer</b> at once<br><b>≈ 260</b>", "<b>Verteilen</b>, GPIO lesen,<br><b>sofort antworten</b><br><b>≈ 260</b>", MEM),
+         ("<b>restore</b>, mret<br>back to the interrupted task", "<b>Wiederherstellen</b>, mret<br>zurück zum unterbrochenen Task", FW)]
+    tid = [d.box(en, de, 40 + i * 300, 320, 230, 80, st + "fontSize=12;") for i, (en, de, st) in enumerate(t)]
+    for a, b in zip(tid, tid[1:]):
+        d.edge(a, b, style=EDGE + FLOW)
+    d.box("no task switch on the urgent path; the RTOS still schedules the slow work and the background",
+          "kein Task-Wechsel auf dem dringenden Pfad; das RTOS plant weiter die langsame Arbeit und den Hintergrund",
+          940, 320, 240, 80, NOTE)
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]

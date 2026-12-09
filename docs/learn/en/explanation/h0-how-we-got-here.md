@@ -305,10 +305,12 @@ A Versal device contains most of the chain:
 | virtual memory, MMU | [A5](a5-virtual-memory-and-the-mmu.md) | [Tutorial 1](../tutorials/t1-first-boot.md): what the hypervisor hides |
 | operating system, boot chain | [A6](a6-what-an-operating-system-does.md) | [Tutorial 1](../tutorials/t1-first-boot.md): booting Xen and dom0 |
 | soft cores, custom instructions | | [C2](../tutorials/c2-a-custom-instruction.md), [C3](../tutorials/c3-neorv32.md), step 6 |
+| bare metal, RTOS, priorities | §7, §8 above | [H2](../tutorials/h2-baremetal-rtos.md): one job as super-loop, with interrupts and with FreeRTOS, measured in cycles |
 | cache, locality, coherency | §6 above | [H1](../tutorials/h1-cache.md): a data cache in front of a slow memory, and stale data next to a DMA device |
 
-The concepts without a chapter or lab yet (bare metal vs. RTOS, multicore) get their
-own chapters in this part, like the cache in H1, each with an experiment you can run on NEORV32 in GHDL.
+Multicore, the concept without a chapter or lab yet, gets its own chapter in this part,
+like the cache in H1 and bare metal vs. RTOS in H2, with an experiment you can run on
+NEORV32 in GHDL.
 
 ## Check your understanding
 
