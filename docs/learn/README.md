@@ -22,7 +22,7 @@ Read **one explanation chapter, then try what it describes in the lab**. Tutoria
 works best after A1–A3, but you can do it first if you'd rather see the system running
 before you study it.
 
-### Part H · How we got here (explanation)
+### Part H · How we got here (explanation and labs)
 
 Start here if you want the big picture first: which problem each concept solved, and
 what it cost.
@@ -30,6 +30,7 @@ what it cost.
 | # | Chapter | You will understand | Diagrams |
 |---|---|---|---|
 | H0 | [How we got here: the problems behind the concepts](en/explanation/h0-how-we-got-here.md) | stored program, interrupts, OS, virtual memory, cache, bare metal, RTOS, boot loader and device tree, multicore, hypervisor, heterogeneous SoCs: each as problem → solution → price, from 1945 to Versal | the chain of problems and solutions (animated), the concepts on one Versal device |
+| H1 | [The cache: a copy close by](en/tutorials/h1-cache.md) (tutorial, lab) | NEORV32's data cache in front of a slow memory you write in VHDL: uncached, cold and warm (56 → 21 → 15 cycles per load), spatial locality and when the cache loses, the working-set cliff and conflict misses, stale data next to a DMA device and how clean/invalidate fix it | the lab testbench, an address lookup (tag, index, offset) |
 
 ### Part A · Processor fundamentals (explanation)
 

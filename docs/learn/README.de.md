@@ -22,7 +22,7 @@ Lies **ein Erklärungskapitel und probiere dann im Lab aus, was es beschreibt**.
 Tutorial 1 funktioniert am besten nach A1–A3, du kannst es aber auch zuerst machen,
 wenn du das System lieber laufen siehst, bevor du es studierst.
 
-### Teil H · Wie wir hierher kamen (Erklärung)
+### Teil H · Wie wir hierher kamen (Erklärung und Labs)
 
 Fang hier an, wenn du zuerst das große Bild willst: welches Problem jedes Konzept gelöst
 hat und was es gekostet hat.
@@ -30,6 +30,7 @@ hat und was es gekostet hat.
 | # | Kapitel | Du verstehst | Diagramme |
 |---|---|---|---|
 | H0 | [Wie wir hierher kamen: die Probleme hinter den Konzepten](de/erklaerung/h0-wie-wir-hierher-kamen.md) | Speicherprogramm, Interrupts, Betriebssystem, virtueller Speicher, Cache, Bare Metal, RTOS, Bootloader und Device Tree, Multicore, Hypervisor, heterogene SoCs: jeweils als Problem → Lösung → Preis, von 1945 bis Versal | die Kette aus Problemen und Lösungen (animiert), die Konzepte auf einem Versal-Baustein |
+| H1 | [Der Cache: eine Kopie in der Nähe](de/tutorials/h1-der-cache.md) (Tutorial, Lab) | der Datencache von NEORV32 vor einem langsamen Speicher, den du in VHDL schreibst: ungecacht, kalt und warm (56 → 21 → 15 Takte pro Ladebefehl), räumliche Lokalität und wann der Cache verliert, die Kante beim Working Set und Konflikt-Misses, veraltete Daten neben einem DMA-Gerät und wie Clean/Invalidate sie beheben | die Lab-Testbench, eine Adresssuche (Tag, Index, Offset) |
 
 ### Teil A · Prozessor-Grundlagen (Erklärung)
 

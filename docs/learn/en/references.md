@@ -96,6 +96,24 @@ If a link stops working, the document title and number are enough to find it aga
 | Hennessy & Patterson, 6th edition | <https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1> | fetched |
 | CHM Timeline of Computer History | <https://www.computerhistory.org/timeline/> | fetched |
 
+### H1 · The cache (checked on 2026-12-10)
+
+| Claim in H1 | Source | Check |
+|---|---|---|
+| NEORV32 d-cache: direct-mapped, write-back, write-allocate; `CACHE_UC_BASE` and up bypass the cache; `fence w` writes back dirty blocks, `fence r` invalidates clean blocks | NEORV32 data sheet, Data Cache <https://stnolting.github.io/neorv32/#_data_cache_dcache>; source `rtl/core/neorv32_cache.vhd`, `neorv32_core_complex.vhd` (v1.13.9) | fetched; source read |
+| XBUS (external bus) and HPM events `DCMISS`, `WAIT_LSU` | <https://stnolting.github.io/neorv32/#_processor_external_bus_interface_xbus>, <https://stnolting.github.io/neorv32/#_zihpm_isa_extension>; `sw/lib/include/neorv32_csr.h` | fetched; source read |
+| All cycle, miss and bus numbers | the lab itself, `docs/learn/examples/h1-cache` | run on 2026-12-10 |
+| AMAT = hit time + miss rate × miss penalty | Hennessy & Patterson, appendix B; quoted in CSU CS270 slides <https://www.cs.colostate.edu/~cs270/.Fall15/slides/Lecture25(MemoryHierarchy).pdf> | fetched (secondary) |
+| Three Cs from Mark Hill's 1987 thesis; Hill & Smith, IEEE TC 38(12), Dec 1989 | thesis record <https://www2.eecs.berkeley.edu/Pubs/TechRpts/1987/5701.html>; paper <https://doi.org/10.1109/12.40842> | records found; thesis text not fetched |
+| Wilkes, "Slave Memories and Dynamic Storage Allocation", IEEE Trans. EC-14(2), April 1965 | <https://www.cl.cam.ac.uk/teaching/2324/P56/files/wilkes1965cache.pdf> | fetched |
+| Cortex-A72: 48 KB L1 I (3-way), 32 KB L1 D (2-way), 64-byte lines; `DC CVAC`, `DC IVAC` | Cortex-A72 TRM (100095) <https://documentation-service.arm.com/static/5e7b6c287158f500bd5bfb61> | fetched (PDF) |
+| Versal APU: 48 KB I, 32 KB D per core, 1 MB L2 (first-generation devices) | AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/APU-MPCore-Functional-Units> | fetched |
+| Versal RPU: 32 KB I + 32 KB D cache, 128 KB TCM per core, 256 KB in lock-step | AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/Tightly-Coupled-Memories> | fetched |
+| Cortex-R5: TCM ports "for low-latency and deterministic accesses" | Cortex-R5 TRM <https://documentation-service.arm.com/static/5f04288cdbdee951c1cd8969> | fetched (PDF) |
+| RISC-V Zicbom: `cbo.clean`, `cbo.inval`, `cbo.flush`; ratified 2022 | CMO spec <https://docs.riscv.org/reference/isa/extensions/cmo/_attachments/cmobase.pdf> | fetched |
+| Linux streaming DMA: `dma_sync_single_for_cpu()` / `_for_device()` on non-coherent systems | <https://docs.kernel.org/core-api/dma-api-howto.html> | fetched |
+| Caches make WCET depend on execution history | Wilhelm et al., ACM TECS 7(3), 2008 <https://doi.org/10.1145/1347375.1347389> | fetched (author PDF) |
+
 ## Part C · Building a CPU (checked on 2026-12-09)
 
 | Reference | Used in | Check |

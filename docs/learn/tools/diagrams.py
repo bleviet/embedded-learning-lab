@@ -1061,6 +1061,129 @@ def h0_versal_map(d: Diagram):
 
 
 # =====================================================================================
+# H1 — the cache
+# =====================================================================================
+@diagram
+def h1_lab_setup(d: Diagram):
+    d.box("Lab H1: a data cache in front of a slow memory (tb_h1.vhdl)",
+          "Labor H1: ein Datencache vor einem langsamen Speicher (tb_h1.vhdl)", 20, 10, 1180, 36, TITLE)
+    d.box("neorv32_top", "neorv32_top", 20, 60, 560, 420, GROUP + "fillColor=#ffffff;")
+    cpu = d.box("<b>CPU</b> (RV32I)<br>counters: mcycle, minstret,<br>hpm3 = d-cache misses,<br>hpm4 = load/store wait cycles",
+                "<b>CPU</b> (RV32I)<br>Zähler: mcycle, minstret,<br>hpm3 = D-Cache-Misses,<br>hpm4 = Lade-/Speicher-Wartetakte",
+                40, 100, 240, 100, CPU)
+    dc = d.box("<b>D-cache</b><br>32 blocks × 32 bytes = 1 KiB<br>direct-mapped, write-back<br>"
+               "<font style='font-size:11px'>DC_BLOCKS, DC_BLOCK</font>",
+               "<b>D-Cache</b><br>32 Blöcke × 32 Byte = 1 KiB<br>direkt abgebildet, Write-back<br>"
+               "<font style='font-size:11px'>DC_BLOCKS, DC_BLOCK</font>",
+               40, 250, 240, 90, MEM)
+    d.edge(cpu, dc, "< 0xF000_0000", "< 0xF000_0000", EDGE + "startArrow=block;startFill=1;")
+    dec = d.box("<b>bus switch</b><br>IMEM 0x0000_0000, DMEM 0x8000_0000,<br>IO 0xFFE0_0000;<br>everything else → XBUS",
+                "<b>Bus-Weiche</b><br>IMEM 0x0000_0000, DMEM 0x8000_0000,<br>IO 0xFFE0_0000;<br>alles andere → XBUS",
+                320, 240, 250, 100, SW + "fontSize=12;")
+    d.edge(dc, dec, "", "", EDGE + "startArrow=block;startFill=1;")
+    d.edge(cpu, dec, "≥ 0xF000_0000: around the cache", "≥ 0xF000_0000: am Cache vorbei",
+           ORTHO + "exitX=1;exitY=0.5;entryX=0.5;entryY=0;startArrow=block;startFill=1;dashed=1;", points=((445, 150),))
+    gp = d.box("<b>GPIO</b><br>out 31 = done, 30..0 = result<br>out 1..0 = DMA command, in 0 = ack",
+               "<b>GPIO</b><br>out 31 = fertig, 30..0 = Ergebnis<br>out 1..0 = DMA-Befehl, in 0 = ack",
+               40, 380, 240, 70, PER + "fontSize=12;")
+    xb = d.box("<b>XBUS</b> (pipelined Wishbone)<br>one stb per word,<br>bursts for whole blocks",
+               "<b>XBUS</b> (Wishbone, pipelined)<br>ein stb pro Wort,<br>Bursts für ganze Blöcke",
+               330, 380, 230, 70, SW + "fontSize=12;")
+    d.edge(dec, xb)
+
+    d.box("testbench", "Testbench", 640, 60, 560, 420, GROUP)
+    mem = d.box("<b>slow memory (\"DRAM\")</b>, 64 KiB<br>first word of an access: <b>LAT = 40</b> cycles<br>"
+                "each further word of a burst: 1 cycle<br>"
+                "<font style='font-size:11px'>only address bits 15..0 decoded: the same memory<br>at 0x4000_0000 (cached) and 0xF000_0000 (uncached)</font>",
+                "<b>langsamer Speicher (\"DRAM\")</b>, 64 KiB<br>erstes Wort eines Zugriffs: <b>LAT = 40</b> Takte<br>"
+                "jedes weitere Wort eines Bursts: 1 Takt<br>"
+                "<font style='font-size:11px'>nur Adressbits 15..0 dekodiert: derselbe Speicher<br>bei 0x4000_0000 (gecacht) und 0xF000_0000 (ungecacht)</font>",
+                680, 330, 480, 120, MEM)
+    d.edge(xb, mem, "", "", EDGE + FLOW + "startArrow=block;startFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.75;")
+    dma = d.box("<b>DMA device</b><br>reads or writes the word at 0x100<br>directly in memory: the cache does not see it",
+                "<b>DMA-Gerät</b><br>liest oder schreibt das Wort bei 0x100<br>direkt im Speicher: der Cache merkt nichts",
+                680, 180, 280, 90, PER)
+    d.edge(dma, mem, "", "", EDGE + FLOW + "startArrow=block;startFill=1;strokeColor=#b85450;exitX=0.5;exitY=1;entryX=0.27;entryY=0;")
+    d.edge(gp, dma, "command / ack", "Befehl / ack",
+           ORTHO + "exitX=0.5;exitY=1;entryX=0;entryY=0.5;startArrow=block;startFill=1;dashed=1;",
+           points=((160, 470), (610, 470), (610, 225)))
+    d.box("<b>check process</b><br>PASS if result = EXPECT<br>reports the bus traffic:<br>word reads, writes, slow accesses",
+                "<b>Prüfprozess</b><br>PASS, wenn Ergebnis = EXPECT<br>meldet den Busverkehr:<br>Lese-, Schreibwörter, langsame Zugriffe",
+                980, 180, 200, 90, NOTE)
+    d.box("Every load below 0xF000_0000 goes through the cache. A miss fetches the whole block as one burst: "
+          "40 cycles for the first word, then one per word.",
+          "Jedes Laden unter 0xF000_0000 geht durch den Cache. Ein Miss holt den ganzen Block als einen Burst: "
+          "40 Takte für das erste Wort, dann eines pro Wort.",
+          680, 95, 500, 60, TEXT + "fontSize=12;")
+
+
+@diagram
+def h1_lookup(d: Diagram):
+    d.box("One load, looked up in the cache: address 0x4000_0100",
+          "Ein Ladebefehl, im Cache nachgeschlagen: Adresse 0x4000_0100", 20, 10, 1180, 36, TITLE)
+    # the address, split into three fields
+    d.box("32-bit address", "32-Bit-Adresse", 40, 60, 200, 24, TEXT + "fontStyle=1;")
+    tag = d.box("<b>tag</b> · bits 31..10 (22 bits)<br>0x10_0000", "<b>Tag</b> · Bits 31..10 (22 Bit)<br>0x10_0000",
+                40, 88, 420, 50, CPU)
+    idx = d.box("<b>index</b> · 9..5<br>8", "<b>Index</b> · 9..5<br>8", 460, 88, 130, 50, PER)
+    ofs = d.box("<b>offset</b> · 4..0<br>0 = word 0", "<b>Offset</b> · 4..0<br>0 = Wort 0", 590, 88, 130, 50, FW)
+    d.box("5 bits index → 2<sup>5</sup> = 32 blocks · 5 bits offset → 2<sup>5</sup> = 32 bytes per block",
+          "5 Bit Index → 2<sup>5</sup> = 32 Blöcke · 5 Bit Offset → 2<sup>5</sup> = 32 Byte pro Block",
+          40, 142, 700, 24, TEXT + "fontSize=12;")
+
+    # the cache table
+    d.box("the cache: 32 rows (blocks)", "der Cache: 32 Zeilen (Blöcke)", 40, 180, 400, 24, TEXT + "fontStyle=1;")
+    hdr = [("row", "Zeile", 60), ("V", "V", 40), ("D", "D", 40), ("tag", "Tag", 140), ("data: 8 words = 32 bytes", "Daten: 8 Wörter = 32 Byte", 400)]
+    x = 40
+    for en, de, w in hdr:
+        d.box(en, de, x, 208, w, 26, BAND + "fontSize=12;fillColor=#f5f5f5;align=center;spacingLeft=0;")
+        x += w
+    rows = [("0", "1", "0", "0x10_0000", "w0 w1 w2 w3 w4 w5 w6 w7", SW),
+            ("1", "1", "0", "0x10_0000", "…", SW),
+            ("⋮", "", "", "", "", TEXT + "align=center;"),
+            ("8", "1", "1", "0x10_0000", "<b>111</b> w1 w2 w3 w4 w5 w6 w7", PER),
+            ("⋮", "", "", "", "", TEXT + "align=center;"),
+            ("31", "0", "0", "–", "", SW)]
+    row8 = None
+    y = 234
+    for r in rows:
+        x = 40
+        for (_, _, w), val in zip(hdr, r[:5]):
+            b = d.box(val, val, x, y, w, 30, r[5].replace("rounded=1", "rounded=0") + "fontSize=12;")
+            if r[0] == "8" and w == 60:
+                row8 = b
+            if r[0] == "8" and w == 140:
+                tag8 = b
+            x += w
+        y += 30
+    d.edge(idx, row8, "selects row 8", "wählt Zeile 8",
+           ORTHO + FLOW + "exitX=0.5;exitY=1;entryX=0;entryY=0.5;strokeColor=#d79b00;", points=((525, 175), (20, 175), (20, 339)))
+
+    cmp_ = d.box("<b>=</b>", "<b>=</b>", 820, 160, 60, 60, CPU + "ellipse;fontSize=22;")
+    d.edge(tag, cmp_, "address tag", "Adress-Tag", ORTHO + "exitX=0.5;exitY=0;entryX=0.5;entryY=0;", points=((250, 52), (850, 52)))
+    d.edge(tag8, cmp_, "stored tag", "gespeicherter Tag", ORTHO + "exitX=0.5;exitY=1;entryX=0.5;entryY=1;",
+           points=((250, 369), (850, 369)))
+    hit = d.box("<b>hit</b> (V = 1 and tags equal)<br>the word comes from the cache:<br>about 1 extra cycle",
+                "<b>Hit</b> (V = 1 und Tags gleich)<br>das Wort kommt aus dem Cache:<br>etwa 1 Takt mehr",
+                940, 100, 250, 80, MEM)
+    miss = d.box("<b>miss</b><br>1. block dirty (D = 1)? write it back first<br>2. fetch the new block: one burst,<br>"
+                 "40 + 7 cycles<br>3. set tag, V = 1, D = 0",
+                 "<b>Miss</b><br>1. Block dirty (D = 1)? erst zurückschreiben<br>2. neuen Block holen: ein Burst,<br>"
+                 "40 + 7 Takte<br>3. Tag setzen, V = 1, D = 0",
+                 940, 210, 250, 110, RED)
+    d.edge(cmp_, hit, "yes", "ja", EDGE + "exitX=1;exitY=0.3;")
+    d.edge(cmp_, miss, "no", "nein", EDGE + "exitX=1;exitY=0.7;")
+    d.box("<b>V</b> = valid: the row holds a copy · <b>D</b> = dirty: the copy was written and memory is out of date",
+          "<b>V</b> = valid: die Zeile hält eine Kopie · <b>D</b> = dirty: die Kopie wurde beschrieben, der Speicher ist veraltet",
+          40, 430, 760, 24, TEXT + "fontSize=12;")
+    d.box("0x4000_0500 has the same index 8 (tag 0x10_0001). In a direct-mapped cache only one of the two "
+          "addresses fits at a time: they evict each other (step 3B).",
+          "0x4000_0500 hat denselben Index 8 (Tag 0x10_0001). In einem direkt abgebildeten Cache passt immer nur "
+          "eine der beiden Adressen: sie verdrängen sich gegenseitig (Schritt 3B).",
+          940, 340, 250, 90, NOTE + "fillColor=#fff2cc;strokeColor=#d6b656;")
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]
