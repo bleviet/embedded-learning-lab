@@ -8,7 +8,7 @@ TUI     := $(UV) run --quiet --project tui xenlab-tui
 STAGES  ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test clean distclean
+.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 clean distclean
 
 help: ## list targets
 	@printf '\n  \033[1;35membedded-learning-lab\033[0m — Xen hypervisor lab on QEMU\n\n'
@@ -42,6 +42,9 @@ run-dom0less: ## boot scenario "dom0less": Xen starts dom0 and a guest at boot
 	@$(S)/run-qemu.sh dom0less
 test: ## unattended boot test of both scenarios
 	@$(S)/build-all.sh 60
+
+lab-c1: ## learning lab C1: run C code on a RISC-V CPU written in VHDL (GHDL)
+	@$(MAKE) --no-print-directory -C docs/learn/examples/c1-arves run
 
 clean: ## remove build trees and outputs (keeps downloads, sources, logs)
 	rm -rf work/build work/out

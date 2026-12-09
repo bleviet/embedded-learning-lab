@@ -207,6 +207,12 @@ environment it finds (the device tree, the hypervisor interface), not from the
 instructions themselves.
 </details>
 
+## Build one yourself
+
+[Tutorial C1](../tutorials/c1-a-cpu-in-vhdl.md) shows the same blocks as VHDL: a small
+RISC-V CPU, simulated in GHDL, running a C program compiled with an ordinary GCC. You
+follow it one clock cycle at a time.
+
 ## Further reading (checked online on 2026-12-08)
 
 - **Nand to Tetris** – build a computer from logic gates up to a CPU and an assembler,

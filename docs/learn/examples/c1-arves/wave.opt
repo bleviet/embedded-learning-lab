@@ -1,0 +1,19 @@
+$ version 1.1
+/tb_c1/clk
+/tb_c1/reset
+/tb_c1/uut/hart0/program_counter_out_address
+/tb_c1/uut/hart0/instruction_bus_data
+/tb_c1/uut/hart0/decoder_out_opcode
+/tb_c1/uut/hart0/decoder_out_rd
+/tb_c1/uut/hart0/decoder_out_rs1
+/tb_c1/uut/hart0/decoder_out_rs2
+/tb_c1/uut/hart0/decoder_out_immediate
+/tb_c1/uut/hart0/alu_in_a
+/tb_c1/uut/hart0/alu_in_b
+/tb_c1/uut/hart0/alu_out_result
+/tb_c1/uut/hart0/register_file_in_write_enable
+/tb_c1/uut/hart0/register_file_in_data_write
+/tb_c1/uut/hart0/program_counter_in_write_enable
+/tb_c1/uut/hart0/data_bus_write_enable
+/tb_c1/uut/hart0/data_bus_address
+/tb_c1/uut/hart0/data_bus_data_out

@@ -217,6 +217,12 @@ der Umgebung, die sie vorfindet (dem Device Tree, der Hypervisor-Schnittstelle),
 aus den Befehlen selbst.
 </details>
 
+## Selbst eine bauen
+
+[Tutorial C1](../tutorials/c1-eine-cpu-in-vhdl.md) zeigt dieselben Blöcke als VHDL: eine
+kleine RISC-V-CPU, simuliert in GHDL, die ein mit einem normalen GCC übersetztes
+C-Programm ausführt. Du verfolgst sie Taktzyklus für Taktzyklus.
+
 ## Weiterführende Quellen (online geprüft am 08.12.2026)
 
 - **Nand to Tetris** – baue einen Computer von Logikgattern bis zu einer CPU und einem

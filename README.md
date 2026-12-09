@@ -61,6 +61,7 @@ make test           # unattended boot of both scenarios (pexpect), fully logged
 | `make watch` | attach the TUI to the newest run (e.g. `make all` in another terminal) |
 | `make run` / `make run-dom0less` | boot the emulated board |
 | `make test` | boot smoke test of both scenarios |
+| `make lab-c1` | learning lab C1: a C program on a RISC-V CPU written in VHDL, simulated in GHDL ([tutorial](docs/learn/en/tutorials/c1-a-cpu-in-vhdl.md)) |
 | `make clean` / `distclean` | remove build output / everything generated |
 
 ## Folder structure

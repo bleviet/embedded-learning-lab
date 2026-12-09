@@ -60,6 +60,22 @@ If a link stops working, the document title and number are enough to find it aga
 | **AMD Adaptive Computing wiki: Xen Hypervisor** (Zynq UltraScale+ and Versal, dom0less, cache colouring) <https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842530/Xen+Hypervisor> | A5 | fetched (readable without login) |
 | **Versal Adaptive SoC Technical Reference Manual (AM011)** <https://docs.amd.com/r/en-US/am011-versal-acap-trm> | A6 | fetched (revision 2.0) |
 
+## Part C · Building a CPU (checked on 2026-12-09)
+
+| Reference | Used in | Check |
+|---|---|---|
+| **arves**, "Another RISC-V Educational Softcore written in VHDL", MIT licence; archived (read-only) since 2025-06-18. Commit used by the lab: <https://github.com/ghaiklor/arves/tree/bc5c5b7> | C1 | fetched (tree at this commit resolves) |
+| **RISC-V ISA manuals**, Volume I: Unprivileged Architecture, chapter 1 "RV32I Base Integer Instruction Set, Version 2.1". <https://docs.riscv.org/reference/isa/> | C1 | fetched (redirects to the current version, v20260120 at the time; Volume I and the RV32I chapter listed) |
+| **GHDL: Invoking GHDL** (`--std`, `-fsynopsys`, `--workdir`) <https://ghdl.github.io/ghdl/using/InvokingGHDL.html> | C1 | fetched |
+| **GHDL: Simulation (runtime)** (`--wave` writes GHW, `--read-wave-opt` filters signals) <https://ghdl.github.io/ghdl/using/Simulation.html> | C1 | fetched |
+| **GTKWave documentation** (lists GHW among its formats) <https://gtkwave.github.io/gtkwave/> | C1 | fetched |
+| **GCC: RISC-V Options** (`-march`, `-mabi=ilp32`) <https://gcc.gnu.org/onlinedocs/gcc/RISC-V-Options.html> | C1 | fetched |
+| **GCC internals: Integer library routines** (`__mulsi3`) <https://gcc.gnu.org/onlinedocs/gccint/Integer-library-routines.html> | C1 | fetched |
+| **GNU ld: MEMORY command** <https://sourceware.org/binutils/docs/ld/MEMORY.html> and **Miscellaneous Commands** (`ASSERT`) <https://sourceware.org/binutils/docs/ld/Miscellaneous-Commands.html> | C1 | fetched |
+| **Harris & Harris, *Digital Design and Computer Architecture, RISC-V Edition*** (single-cycle, multicycle and pipelined RISC-V in SystemVerilog and VHDL), companion page <https://pages.hmc.edu/harris/ddca/ddcarv.html> | C1 | fetched (companion page); VHDL content per the publisher's description |
+| **NEORV32**, RISC-V microcontroller in VHDL, BSD-3-Clause <https://github.com/stnolting/neorv32>, data sheet <https://stnolting.github.io/neorv32/> | C1 | fetched |
+| **GCC 15 removes the Nios II port** (commit announcement) <https://gcc.gnu.org/pipermail/gcc-cvs/2024-November/413482.html> | C1 | found by web search (mailing-list archive) |
+
 ## Source code in this repository
 
 These are real files you can open after `make fetch`. They are the ground truth for

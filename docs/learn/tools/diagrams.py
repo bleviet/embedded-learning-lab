@@ -585,6 +585,128 @@ def t1_boot_timeline(d: Diagram):
 
 
 # =====================================================================================
+# C1 — a CPU in VHDL (arves)
+# =====================================================================================
+MUX = BASE + "fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;"
+PROBE = ("rounded=1;whiteSpace=wrap;html=1;fontSize=11;dashed=1;fillColor=#fff2cc;"
+         "strokeColor=#d6b656;fontColor=#7f6000;")
+
+
+@diagram
+def c1_arves_datapath(d: Diagram):
+    d.box("Inside arves: one RISC-V instruction per clock cycle (rtl/hart.vhdl)",
+          "Im Inneren von arves: ein RISC-V-Befehl pro Taktzyklus (rtl/hart.vhdl)", 20, 10, 1180, 36, TITLE)
+    d.box("hart0: the core (hart.vhdl)", "hart0: der Kern (hart.vhdl)", 210, 60, 800, 470, GROUP)
+    rom = d.box("<b>ROM</b> (instructions)<br><font face='Courier New'>rom.vhdl</font><br><i>filled from firmware.hex<br>at simulation start</i>",
+                "<b>ROM</b> (Befehle)<br><font face='Courier New'>rom.vhdl</font><br><i>beim Simulationsstart aus<br>firmware.hex gefüllt</i>",
+                20, 100, 160, 110, MEM)
+    ram = d.box("<b>RAM</b> (data)<br><font face='Courier New'>ram.vhdl</font><br><i>variables and stack</i><br>address = ALU result<br>store data = rs2 data<br>write at the clock edge ⏱",
+                "<b>RAM</b> (Daten)<br><font face='Courier New'>ram.vhdl</font><br><i>Variablen und Stack</i><br>Adresse = ALU-Ergebnis<br>Store-Daten = rs2-Daten<br>Schreiben an der Taktflanke ⏱",
+                1030, 90, 170, 140, MEM)
+    dec = d.box("<b>Decoder</b><br><font face='Courier New'>decoder.vhdl</font><br>splits the 32-bit word into<br>opcode · rd · rs1 · rs2<br>funct3 · funct7 · imm<br><i>(pure combinational logic)</i>",
+                "<b>Decoder</b><br><font face='Courier New'>decoder.vhdl</font><br>zerlegt das 32-Bit-Wort in<br>opcode · rd · rs1 · rs2<br>funct3 · funct7 · imm<br><i>(reine Kombinatorik)</i>",
+                230, 100, 190, 130, CPU)
+    rf = d.box("<b>Register file</b><br><font face='Courier New'>register_file.vhdl</font><br>x0 … x31, 32 bit<br>2 read ports (rs1, rs2)<br>1 write port (rd) ⏱",
+               "<b>Registersatz</b><br><font face='Courier New'>register_file.vhdl</font><br>x0 … x31, 32 Bit<br>2 Leseports (rs1, rs2)<br>1 Schreibport (rd) ⏱",
+               460, 100, 170, 130, CPU)
+    muxb = d.box("mux B<br>rs2 | imm<br><i style='font-size:10px'>(imm from<br>the decoder)</i>",
+                 "Mux B<br>rs2 | imm<br><i style='font-size:10px'>(imm vom<br>Decoder)</i>", 665, 160, 95, 80, MUX)
+    alu = d.box("<b>ALU</b><br><font face='Courier New'>alu.vhdl</font><br>add sub and or xor<br>shift, compare",
+                "<b>ALU</b><br><font face='Courier New'>alu.vhdl</font><br>add sub and or xor<br>Shift, Vergleich",
+                790, 100, 190, 90, CPU)
+    wb = d.box("<b>write-back mux</b>: what goes into rd?<br>ALU result | RAM data | PC+4 | imm | PC+imm",
+               "<b>Write-back-Mux</b>: was kommt nach rd?<br>ALU-Ergebnis | RAM-Daten | PC+4 | imm | PC+imm",
+               640, 290, 340, 60, MUX)
+    pc = d.box("<b>PC</b> ⏱<br><font face='Courier New'>program_counter.vhdl</font><br>reset → 0x0000_0000",
+               "<b>PC</b> ⏱<br><font face='Courier New'>program_counter.vhdl</font><br>Reset → 0x0000_0000",
+               230, 290, 190, 70, CPU)
+    nxt = d.box("<b>next PC</b><br>PC + 4, or the jump target<br>PC+imm (branch, jal) · rs1+imm (jalr)",
+                "<b>nächster PC</b><br>PC + 4 oder das Sprungziel<br>PC+imm (Branch, jal) · rs1+imm (jalr)",
+                230, 420, 250, 80, MUX)
+    br = d.box("<b>branch compare</b><br>beq bne blt bge bltu bgeu:<br>rs1 ? rs2 → jump or not",
+               "<b>Branch-Vergleich</b><br>beq bne blt bge bltu bgeu:<br>rs1 ? rs2 → springen oder nicht",
+               540, 420, 230, 80, CPU)
+    d.edge(pc, rom, "address", "Adresse", ORTHO + "exitX=0;exitY=0.5;entryX=0.5;entryY=1;")
+    d.edge(rom, dec, "instruction", "Befehl", EDGE)
+    d.edge(dec, rf, "rs1 rs2 rd", "rs1 rs2 rd", EDGE)
+    d.edge(rf, alu, "rs1 data", "rs1-Daten", ORTHO + "exitX=1;exitY=0.25;entryX=0;entryY=0.25;")
+    d.edge(rf, muxb, "rs2 data", "rs2-Daten", ORTHO + "exitX=1;exitY=0.75;entryX=0;entryY=0.5;")
+    d.edge(muxb, alu, "", "", ORTHO + "exitX=1;exitY=0.5;entryX=0;entryY=0.75;")
+    d.edge(alu, ram, "address", "Adresse", EDGE + FLOW)
+    d.edge(alu, wb, "", "", ORTHO + "exitX=0.75;exitY=1;entryX=0.9;entryY=0;")
+    d.edge(ram, wb, "load data", "Ladedaten", ORTHO + "exitX=0.5;exitY=1;entryX=1;entryY=0.5;")
+    d.edge(wb, rf, "→ rd", "→ rd", ORTHO + "exitX=0.1;exitY=0;entryX=0.5;entryY=1;")
+    d.edge(nxt, pc, "", "", EDGE + "exitX=0.3;exitY=0;entryX=0.3;entryY=1;")
+    d.edge(br, nxt, "jump?", "Sprung?", EDGE)
+    d.box("<b>Single-cycle:</b> only the parts marked ⏱ are clocked: PC, register file and the RAM write. "
+          "Everything between them is combinational. So in one clock period the instruction is fetched, decoded and "
+          "executed, and at the rising edge PC, rd and RAM take their new values together.<br>"
+          "<b>Harvard:</b> ROM and RAM are separate memories on separate buses, both starting at address 0. "
+          "Loads and stores only reach the RAM.",
+          "<b>Eintakt-Design:</b> Getaktet sind nur die mit ⏱ markierten Teile: PC, Registersatz und das Schreiben ins RAM. "
+          "Alles dazwischen ist Kombinatorik. In einer Taktperiode wird der Befehl also geholt, dekodiert und ausgeführt, "
+          "und an der steigenden Flanke übernehmen PC, rd und RAM gemeinsam ihre neuen Werte.<br>"
+          "<b>Harvard:</b> ROM und RAM sind getrennte Speicher an getrennten Bussen, beide ab Adresse 0. "
+          "Loads und Stores erreichen nur das RAM.",
+          20, 550, 860, 95, NOTE)
+    d.box("<b>tb_c1 probes</b> (VHDL-2008 external names), sampled every cycle:<br>"
+          "PC · instruction · rd + write data + write enable · RAM address + data + write enable",
+          "<b>Sonden von tb_c1</b> (VHDL-2008 External Names), in jedem Takt abgetastet:<br>"
+          "PC · Befehl · rd + Schreibdaten + Write-Enable · RAM-Adresse + Daten + Write-Enable",
+          900, 550, 300, 95, PROBE)
+
+
+@diagram
+def c1_firmware_flow(d: Diagram):
+    d.box("From C source to a running simulation: the lab C1 flow (make run)",
+          "Vom C-Quelltext zur laufenden Simulation: der Ablauf von Lab C1 (make run)", 20, 10, 1180, 36, TITLE)
+    steps = [
+        ("<b>prog.c</b> + <b>start.S</b><br><i>your program +<br>reset code</i>",
+         "<b>prog.c</b> + <b>start.S</b><br><i>dein Programm +<br>Reset-Code</i>", SW),
+        ("<b>gcc</b><br><font face='Courier New' style='font-size:11px'>-march=rv32i<br>-mabi=ilp32<br>-T arves.ld</font>",
+         "<b>gcc</b><br><font face='Courier New' style='font-size:11px'>-march=rv32i<br>-mabi=ilp32<br>-T arves.ld</font>", SW),
+        ("<b>prog.elf</b><br><i>machine code<br>+ addresses<br>+ symbols</i>",
+         "<b>prog.elf</b><br><i>Maschinencode<br>+ Adressen<br>+ Symbole</i>", FW),
+        ("<b>objcopy</b><br><font face='Courier New' style='font-size:11px'>-O binary<br>-j .text</font>",
+         "<b>objcopy</b><br><font face='Courier New' style='font-size:11px'>-O binary<br>-j .text</font>", SW),
+        ("<b>prog.bin</b><br><i>raw bytes,<br>as in memory</i>", "<b>prog.bin</b><br><i>rohe Bytes,<br>wie im Speicher</i>", FW),
+        ("<b>od</b><br><i>one byte<br>per line</i>", "<b>od</b><br><i>ein Byte<br>pro Zeile</i>", SW),
+        ("<b>firmware.hex</b><br><font face='Courier New' style='font-size:11px'>37<br>f1<br>00<br>00<br>…</font>",
+         "<b>firmware.hex</b><br><font face='Courier New' style='font-size:11px'>37<br>f1<br>00<br>00<br>…</font>", FW),
+        ("<b>GHDL</b><br>rom.vhdl reads it<br>(hread), tb_c1 runs<br>the clock", "<b>GHDL</b><br>rom.vhdl liest sie<br>(hread), tb_c1 treibt<br>den Takt", CPU),
+        ("<b>trace</b> per cycle<br>+ <b>PASS</b>/<b>FAIL</b><br>+ wave.ghw", "<b>Trace</b> pro Takt<br>+ <b>PASS</b>/<b>FAIL</b><br>+ wave.ghw", CPU),
+    ]
+    ids = []
+    x = 20
+    for en, de, st in steps:
+        ids.append(d.box(en, de, x, 80, 118, 110, st))
+        x += 132
+    for a, b in zip(ids, ids[1:]):
+        d.edge(a, b, "", "", EDGE)
+    d.box("<b>arves.ld</b> = the memory map, for the linker<br>"
+          "<font face='Courier New' style='font-size:11px'>ROM 0x0000–0x7FFF: .text<br>RAM 0x8000–0xFFFF: .bss, stack</font><br>"
+          "ASSERT: <font face='Courier New' style='font-size:11px'>_start</font> at 0 · no .rodata · no .data",
+          "<b>arves.ld</b> = die Adresskarte, für den Linker<br>"
+          "<font face='Courier New' style='font-size:11px'>ROM 0x0000–0x7FFF: .text<br>RAM 0x8000–0xFFFF: .bss, Stack</font><br>"
+          "ASSERT: <font face='Courier New' style='font-size:11px'>_start</font> bei 0 · kein .rodata · kein .data",
+          150, 230, 300, 90, NOTE)
+    d.box("<b>Byte order:</b> RISC-V is little-endian. The instruction <font face='Courier New'>0x0000F137</font> "
+          "is stored as the bytes <font face='Courier New'>37 f1 00 00</font>, lowest address first. rom.vhdl puts them back "
+          "together as <font face='Courier New'>mem(a+3) &amp; mem(a+2) &amp; mem(a+1) &amp; mem(a)</font>.",
+          "<b>Byte-Reihenfolge:</b> RISC-V ist Little-Endian. Der Befehl <font face='Courier New'>0x0000F137</font> "
+          "liegt als Bytes <font face='Courier New'>37 f1 00 00</font> im Speicher, niedrigste Adresse zuerst. rom.vhdl setzt sie "
+          "wieder zusammen als <font face='Courier New'>mem(a+3) &amp; mem(a+2) &amp; mem(a+1) &amp; mem(a)</font>.",
+          560, 230, 360, 90, NOTE)
+    d.box("<b>The same idea in your world:</b><br>VHDL → synthesis → implementation → bitstream → load into the FPGA.<br>"
+          "Here: C → compiler → linker → binary image → load into the ROM.",
+          "<b>Dieselbe Idee in deiner Welt:</b><br>VHDL → Synthese → Implementierung → Bitstream → ins FPGA laden.<br>"
+          "Hier: C → Compiler → Linker → Binärabbild → ins ROM laden.",
+          940, 230, 260, 90, NOTE)
+    d.line(216, 190, 216, 230, "", "", EDGE + "endArrow=none;dashed=1;strokeWidth=1;strokeColor=#999999;")
+    d.line(830, 190, 830, 230, "", "", EDGE + "endArrow=none;dashed=1;strokeWidth=1;strokeColor=#999999;")
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]

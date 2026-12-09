@@ -39,12 +39,22 @@ before you study it.
 |---|---|---|
 | T1 | [Your first boot](en/tutorials/t1-first-boot.md) | a bare-metal program prints via one store instruction; you boot Xen + dom0 and find what the hypervisor hides |
 
+### Part C · Building a CPU (tutorials)
+
+How a processor like a soft core is made in VHDL, simulated, and fed by a standard compiler.
+Needs GHDL, a RISC-V GCC and GTKWave, not the Xen lab. Best after A1.
+
+| # | Tutorial | Result | Diagrams |
+|---|---|---|---|
+| C1 | [Run C code on a CPU written in VHDL](en/tutorials/c1-a-cpu-in-vhdl.md) | a C program, compiled with an ordinary RISC-V GCC, runs on **arves** (RV32I in VHDL) in GHDL; you follow it cycle by cycle in a trace and a waveform, and hit the CPU's limits | data path of the core, the flow from C to `firmware.hex` |
+
 ### Coming next
 
 - **Part B · Xen** (explanation): what a hypervisor does on Arm · the boot chain with
   ImageBuilder · device trees under Xen · dom0, domU, dom0less · PV drivers, xenstore,
   event channels, grant tables · the lab's build system · QEMU vs. real Versal.
 - **Tutorials 2–4**: start and stop a guest · dom0less boot · make your first change.
+- **Tutorial C2**: add an instruction to the CPU (VHDL) and use it from C.
 - **How-to guides** and **reference** pages.
 
 All external sources are listed, with how each was checked, in
@@ -88,3 +98,5 @@ All external sources are listed, with how each was checked, in
 - **Console output** in the chapters is real output from this lab, captured on
   2026-12-08.
 - The **bare-metal example** is in [`examples/bare-metal-uart/`](examples/bare-metal-uart/).
+- **Lab C1** (testbench, firmware, Makefile) is in [`examples/c1-arves/`](examples/c1-arves/);
+  `make lab-c1` in the repository folder runs it.
