@@ -1,0 +1,81 @@
+# References and how they were checked
+
+Every external link in this learning path was checked on **2026-12-08**. Two methods
+were used:
+
+- **fetched**: the page was downloaded and its title and content were confirmed.
+- **indexed**: the Arm documentation site renders its content with JavaScript and
+  returns the same empty page shell for any document number, even a non-existent one.
+  So these documents were confirmed through a web search instead: the search index
+  lists each document under exactly this number and title, with its current version.
+  The links open normally in a browser.
+
+If a link stops working, the document title and number are enough to find it again.
+
+## Documentation framework
+
+| Reference | Used in | Check |
+|---|---|---|
+| **Diátaxis**, a systematic approach to technical documentation (tutorials, how-to guides, reference, explanation). <https://diataxis.fr/> | start page | fetched |
+
+## Books and courses (free online)
+
+| Reference | Used in | Check |
+|---|---|---|
+| **Nand to Tetris** / *The Elements of Computing Systems*. Builds a computer from gates to CPU to assembler. <https://www.nand2tetris.org/> | A1 | fetched |
+| **Operating Systems: Three Easy Pieces (OSTEP)**, R. & A. Arpaci-Dusseau, v1.10. Chapters 4 Processes, 5 Process API, 6 Direct Execution, 13 Address Spaces, 15 Address Translation, 18 Introduction to Paging, 19 TLBs, 36 I/O Devices. <https://pages.cs.wisc.edu/~remzi/OSTEP/> | A1, A3, A4, A5, A6 | fetched (chapter list confirmed) |
+| **Bootlin: Embedded Linux training**. Course page with free slides and labs. <https://bootlin.com/training/embedded-linux/> | A6 | fetched; slides link on the page: <https://bootlin.com/doc/training/embedded-linux/embedded-linux-slides.pdf> (link seen, PDF not downloaded) |
+
+## Arm architecture
+
+| Reference | Used in | Check |
+|---|---|---|
+| **Learn the architecture – A64 Instruction Set Architecture**, document 102374. <https://developer.arm.com/documentation/102374/latest/> | A1 | indexed (version 1.3) |
+| **Learn the architecture – Arm Generic Interrupt Controller v3 and v4, Overview**, document 198123. <https://developer.arm.com/documentation/198123/latest/> | A3 | indexed (version 3.2) |
+| **Learn the architecture – AArch64 Exception Model**, document 102412. <https://developer.arm.com/documentation/102412/latest/> | A4 | indexed (version 1.3) |
+| **Learn the architecture – AArch64 Virtualization**, document 102142. <https://developer.arm.com/documentation/102142/latest/> | A4, A5 | indexed |
+| **Learn the architecture – AArch64 memory management**, document 101811. <https://developer.arm.com/documentation/101811/latest/> | A5 | indexed (version 1.4) |
+| **Arm PrimeCell UART (PL011) Technical Reference Manual**, DDI 0183. <https://developer.arm.com/documentation/ddi0183/latest/> | A2 | indexed |
+
+## Linux, Xen, U-Boot, QEMU, device tree
+
+| Reference | Used in | Check |
+|---|---|---|
+| **QEMU: 'virt' generic virtual platform** <https://www.qemu.org/docs/master/system/arm/virt.html> | A2 | fetched |
+| **Linux and the Devicetree** <https://www.kernel.org/doc/html/latest/devicetree/usage-model.html> | A2 | fetched |
+| **Devicetree Specification** (release index, v0.4) <https://www.devicetree.org/specifications/> | A2 | fetched |
+| **The /proc Filesystem** (incl. `/proc/interrupts`, `iomem`) <https://www.kernel.org/doc/html/latest/filesystems/proc.html> | A2, A3 | fetched |
+| **Linux generic IRQ handling** <https://www.kernel.org/doc/html/latest/core-api/genericirq.html> | A3 | fetched |
+| **Booting AArch64 Linux** <https://www.kernel.org/doc/html/latest/arch/arm64/booting.html> | A4, A6 | fetched |
+| **The kernel's command-line parameters** <https://docs.kernel.org/admin-guide/kernel-parameters.html> | A6 | fetched |
+| **Xen: dom0less** <https://xenbits.xen.org/docs/unstable/features/dom0less.html> | (part B) | fetched |
+| **Xen Hypervisor Command Line Options** (incl. `dtuart`, `dom0_mem`, `vwfi`) <https://xenbits.xen.org/docs/unstable/misc/xen-command-line.html> | A4 | fetched |
+| **The U-Boot Documentation** <https://docs.u-boot.org/en/latest/> | A6 | fetched |
+| **GNU assembler manual** (`as`, AArch64 section) <https://sourceware.org/binutils/docs/as/> | A1 | fetched |
+
+## AMD Versal
+
+| Reference | Used in | Check |
+|---|---|---|
+| **AMD Adaptive Computing wiki: Xen Hypervisor** (Zynq UltraScale+ and Versal, dom0less, cache colouring) <https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842530/Xen+Hypervisor> | A5 | fetched (readable without login) |
+| **Versal Adaptive SoC Technical Reference Manual (AM011)** <https://docs.amd.com/r/en-US/am011-versal-acap-trm> | A6 | fetched (revision 2.0) |
+
+## Source code in this repository
+
+These are real files you can open after `make fetch`. They are the ground truth for
+several statements in the chapters:
+
+| File | What it shows | Used in |
+|---|---|---|
+| `work/src/linux-6.18.67/include/linux/amba/serial.h` | PL011 register offsets (`UART01x_DR 0x00`, `UART011_ICR 0x44`, …) | A2 |
+| `work/src/linux-6.18.67/drivers/amba/bus.c` | `amba_read_periphid()`: reading the PrimeCell ID registers | A2 |
+| `work/src/linux-6.18.67/drivers/tty/serial/amba-pl011.c` | `pl011_int()`, `request_irq(…, pl011_int, …)` | A3 |
+| `work/src/linux-6.18.67/drivers/irqchip/irq-gic-v3.c` | `gic_handle_irq()` | A3 |
+| `work/src/linux-6.18.67/drivers/tty/hvc/hvc_xen.c` | `dom0_write_console()` → `HYPERVISOR_console_io` | A4 |
+| `work/src/xen/xen/include/public/arch-arm.h` | `XEN_HYPERCALL_TAG 0XEA1`, hypercall ABI (`x16`, `x0`–`x4`), `GUEST_RAM0_BASE 0x40000000`, `GUEST_GICV3_GICD_BASE 0x03001000` | A4, A5 |
+| `work/src/xen/xen/arch/arm/include/asm/p2m.h` | `p2m_type_t`: value 5 = `p2m_mmio_direct_c` | A5 |
+
+## Checked and *not* used
+
+- `https://wiki.xenproject.org/wiki/Xen_ARM_with_Virtualization_Extensions`: the
+  Xen wiki blocks automated access, so its content could not be confirmed. Not cited.

@@ -1,0 +1,17 @@
+#!/bin/sh
+say() { printf '\033[1;36m[domU init]\033[0m %s\n' "$*"; }
+mountpoint -q /sys || mount -t sysfs sysfs /sys
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts && mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
+NAME=domu
+for arg in $(cat /proc/cmdline); do
+    case $arg in xenlab.hostname=*) NAME=${arg#xenlab.hostname=} ;; esac
+done
+hostname "$NAME"
+ip link set lo up
+if ip link show eth0 >/dev/null 2>&1; then
+    say "eth0 present (netfront), DHCP in background"
+    ip link set eth0 up; udhcpc -i eth0 -b -q >/dev/null 2>&1
+fi
+say "$NAME is up — kernel $(uname -r), $(grep -c ^processor /proc/cpuinfo) vcpu(s), $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo) MiB"

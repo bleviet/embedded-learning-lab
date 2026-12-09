@@ -1,0 +1,49 @@
+# embedded-learning-lab — Xen / dom0 / domU on an emulated Arm64 board (QEMU)
+# `make` alone lists the targets. Every target is a thin wrapper around scripts/.
+
+SHELL   := /bin/bash
+S       := scripts
+UV      ?= uv
+TUI     := $(UV) run --quiet --project tui xenlab-tui
+STAGES  ?=
+
+.DEFAULT_GOAL := help
+.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test clean distclean
+
+help: ## list targets
+	@printf '\n  \033[1;35membedded-learning-lab\033[0m — Xen hypervisor lab on QEMU\n\n'
+	@awk 'BEGIN{FS=":.*## "} /^[a-z0-9-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@printf '\n  first time:  make deps && make tui && make run\n\n'
+
+deps: ## install host packages (asks for sudo) + Python env for the TUI
+	@$(S)/00-install-deps.sh
+
+fetch: ## download + verify sources (Xen, Linux, ImageBuilder, Alpine)
+	@$(S)/build-all.sh 10
+xen: ## build the Xen hypervisor
+	@$(S)/build-all.sh 20
+linux: ## build the Linux kernel (dom0 + domU)
+	@$(S)/build-all.sh 30
+rootfs: ## build dom0 / domU root filesystems
+	@$(S)/build-all.sh 40
+boot: ## generate U-Boot scripts (ImageBuilder) + SD card image
+	@$(S)/build-all.sh 50
+all: ## build everything (stages 10-50) in this terminal
+	@$(S)/build-all.sh $(STAGES)
+
+tui: ## build everything while watching it in the TUI (STAGES="30 40" for a subset)
+	@$(TUI) --run $(STAGES)
+watch: ## attach the TUI to the newest run (e.g. while `make all` runs elsewhere)
+	@$(TUI)
+
+run: ## boot scenario "dom0": Xen + dom0, start guests with xl
+	@$(S)/run-qemu.sh dom0
+run-dom0less: ## boot scenario "dom0less": Xen starts dom0 and a guest at boot
+	@$(S)/run-qemu.sh dom0less
+test: ## unattended boot test of both scenarios
+	@$(S)/build-all.sh 60
+
+clean: ## remove build trees and outputs (keeps downloads, sources, logs)
+	rm -rf work/build work/out
+distclean: ## remove everything generated (work/ and the Python env)
+	rm -rf work tui/.venv

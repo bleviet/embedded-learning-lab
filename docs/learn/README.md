@@ -1,0 +1,90 @@
+# Learning path: from IP cores to Xen on Versal
+
+**Deutsch:** [README.de.md](README.de.md)
+
+This learning path teaches the subject of this repository (the **Xen hypervisor on
+Arm/Versal**, with **embedded Linux** as dom0 and guests) to someone who designs IP
+cores in VHDL but hasn't worked on the processor side yet. It starts at "what does a CPU
+do?" and builds up, one mechanism at a time, to the point where Xen makes sense as just
+another program that uses those mechanisms.
+
+It follows the [Diátaxis](https://diataxis.fr/) framework: four kinds of documents
+for four different needs.
+
+| | **Learning** (study) | **Working** (on the job) |
+|---|---|---|
+| **Doing** (practical) | **Tutorials**: guided lessons with a guaranteed result | **How-to guides**: recipes for a specific task *(batch 3)* |
+| **Thinking** (theoretical) | **Explanation**: why things are the way they are | **Reference**: facts to look up *(batch 3)* |
+
+## Suggested order
+
+Read **one explanation chapter, then try what it describes in the lab**. Tutorial 1
+works best after A1–A3, but you can do it first if you'd rather see the system running
+before you study it.
+
+### Part A · Processor fundamentals (explanation)
+
+| # | Chapter | You will understand | Diagrams |
+|---|---|---|---|
+| A1 | [What a CPU is](en/explanation/a1-what-a-cpu-is.md) | the CPU as a generic state machine; instructions, registers, PC; the software "synthesis flow" | block diagram, **fetch-decode-execute animation** |
+| A2 | [How software reaches hardware](en/explanation/a2-how-software-reaches-hardware.md) | the address map, memory-mapped I/O, your register bank from the software side, the device tree | address map, store path (software ↔ VHDL) |
+| A3 | [Interrupts](en/explanation/a3-interrupts.md) | from your IP's `irq` pin through the GIC to the driver's handler | interrupt path, **timing-diagram animation** |
+| A4 | [Privilege levels and exceptions](en/explanation/a4-privilege-levels-and-exceptions.md) | EL0–EL3, the exception mechanism, system calls and hypercalls | exception levels, **trap-path animation** |
+| A5 | [Virtual memory and the MMU](en/explanation/a5-virtual-memory-and-the-mmu.md) | pages, page tables, TLB, and **two-stage translation**, the core of Xen's isolation | one- and two-stage translation |
+| A6 | [What an operating system does](en/explanation/a6-what-an-operating-system-does.md) | kernel, drivers, processes, root filesystem; the boot chain | software stack, boot chain (lab vs. Versal) |
+
+### Tutorials
+
+| # | Tutorial | Result |
+|---|---|---|
+| T1 | [Your first boot](en/tutorials/t1-first-boot.md) | a bare-metal program prints via one store instruction; you boot Xen + dom0 and find what the hypervisor hides |
+
+### Coming next
+
+- **Part B · Xen** (explanation): what a hypervisor does on Arm · the boot chain with
+  ImageBuilder · device trees under Xen · dom0, domU, dom0less · PV drivers, xenstore,
+  event channels, grant tables · the lab's build system · QEMU vs. real Versal.
+- **Tutorials 2–4**: start and stop a guest · dom0less boot · make your first change.
+- **How-to guides** and **reference** pages.
+
+All external sources are listed, with how each was checked, in
+[en/references.md](en/references.md).
+
+## Glossary in IP-core language
+
+| Term | Meaning | Closest thing in your world |
+|---|---|---|
+| **CPU core** | executes instructions read from memory, one after the other | an FSM whose next action comes from a RAM |
+| **instruction** | one 32-bit word that encodes an operation | a command word your IP decodes |
+| **register** (CPU) | tiny storage inside the core (`x0`–`x30`) | a multi-port register file |
+| **program counter (PC)** | address of the next instruction | a read pointer into the instruction RAM |
+| **address map** | which address range belongs to which memory or device | the address decoder, one level above your register decode |
+| **MMIO** | controlling a device with ordinary loads and stores | software writing your register bank |
+| **device tree** | a text description of the board's devices, read by software at boot | a machine-readable address/IRQ map of your block design |
+| **driver** | the kernel code that knows one kind of device | the software half of your IP |
+| **interrupt** | a wire that forces the CPU to run a handler | your IP's `irq` output, taken all the way to software |
+| **GIC** | Arm's interrupt controller | a big configurable interrupt aggregator IP |
+| **exception** | the CPU's hardware jump to a handler (interrupt, fault, system call) | a fixed "save state and jump" FSM inside the core |
+| **exception level (EL0–EL3)** | the CPU's privilege level | a "privileged" bit (like AXI `AxPROT[0]`), with four values |
+| **MMU** | translates virtual to physical addresses, page by page | a lookup table in RAM, with a CAM (the TLB) as its cache |
+| **stage 2** | the second translation, controlled by the hypervisor | an address filter that the guest can't see or bypass |
+| **kernel** | the operating system's core, at EL1 | — |
+| **user space** | programs at EL0 | — |
+| **bootloader** (U-Boot) | loads the next program into RAM and starts it | the PLM loading your PDI, one level up |
+| **cross-compiler** | runs on x86, produces Arm code | Vivado on your PC producing an FPGA bitstream |
+| **image** (`Image`, `xen`) | a binary ready to be loaded into RAM and executed | a bitstream |
+| **QEMU** | a program that emulates a whole board | a testbench with behavioural models |
+| **hypervisor** (Xen) | software at EL2 that runs several operating systems side by side | — |
+| **domain** (dom0, domU) | one virtual machine under Xen | — |
+
+## How the material is made
+
+- **Diagrams** are draw.io SVGs with the diagram embedded. Open any `*.drawio.svg` in
+  draw.io to edit it. They are generated in both languages by
+  [`tools/diagrams.py`](tools/diagrams.py) (needs draw.io Desktop).
+- **Animations** (`anim-*.svg`) are plain SVG with SMIL animation. They play in any
+  browser, in VS Code's Markdown preview and on GitHub. Made by
+  [`tools/animations.py`](tools/animations.py).
+- **Console output** in the chapters is real output from this lab, captured on
+  2026-12-08.
+- The **bare-metal example** is in [`examples/bare-metal-uart/`](examples/bare-metal-uart/).

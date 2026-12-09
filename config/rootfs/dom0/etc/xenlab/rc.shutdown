@@ -1,0 +1,5 @@
+#!/bin/sh
+echo "[dom0 shutdown] stopping all domUs"
+xl shutdown -a -w 2>/dev/null
+sync
+umount -a -r 2>/dev/null

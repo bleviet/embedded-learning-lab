@@ -1,0 +1,3 @@
+#!/bin/sh
+# lab convenience: log in as root without a password on the console
+exec /bin/login -f root

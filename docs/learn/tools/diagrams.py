@@ -1,0 +1,621 @@
+#!/usr/bin/env python3
+"""Generate the learning-path diagrams as draw.io files, in English and German,
+and export them to SVG with the draw.io desktop CLI (diagram XML embedded, so
+every exported SVG can be opened and edited in draw.io).
+
+    python3 docs/learn/tools/diagrams.py            # all diagrams
+    python3 docs/learn/tools/diagrams.py a2-address-map
+
+Each diagram is defined once; every label carries its English and German text.
+Output: docs/learn/img/en/<name>.drawio.svg and docs/learn/img/de/<name>.drawio.svg
+Needs draw.io Desktop (set DRAWIO=/path/to/drawio if it is not found).
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from xml.sax.saxutils import quoteattr
+
+HERE = Path(__file__).resolve().parent
+IMG = HERE.parent / "img"
+
+# ---- colours: one meaning per colour, used the same way in every diagram ----------
+BASE = "rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=13;"
+CPU = BASE + "fillColor=#dae8fc;strokeColor=#6c8ebf;"        # processor
+MEM = BASE + "fillColor=#d5e8d4;strokeColor=#82b366;"        # memory
+PER = BASE + "fillColor=#ffe6cc;strokeColor=#d79b00;"        # peripherals (IP cores)
+XEN = BASE + "fillColor=#e1d5e7;strokeColor=#9673a6;"        # Xen / hypervisor
+SW = BASE + "fillColor=#f5f5f5;strokeColor=#666666;"         # generic software
+RED = BASE + "fillColor=#f8cecc;strokeColor=#b85450;"        # faults, removed things
+FW = BASE + "fillColor=#fff2cc;strokeColor=#d6b656;"         # firmware / boot
+NOTE = ("shape=note;whiteSpace=wrap;html=1;size=14;align=left;verticalAlign=top;"
+        "spacingLeft=8;spacingTop=4;fontSize=12;fillColor=#fff2cc;strokeColor=#d6b656;")
+CODE = ("rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;"
+        "spacingTop=4;fontFamily=Courier New;fontSize=12;fillColor=#1e1e1e;fontColor=#e6e6e6;strokeColor=#444444;")
+GROUP = ("rounded=1;whiteSpace=wrap;html=1;arcSize=3;verticalAlign=top;align=left;spacingLeft=10;"
+         "spacingTop=4;fontStyle=1;fontSize=14;dashed=1;fillColor=none;strokeColor=#666666;")
+TITLE = "text;html=1;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;whiteSpace=wrap;"
+TEXT = "text;html=1;align=left;verticalAlign=top;fontSize=12;whiteSpace=wrap;"
+BAND = "rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=14;fontStyle=1;"
+EDGE = "endArrow=block;endFill=1;html=1;rounded=0;strokeWidth=2;fontSize=12;labelBackgroundColor=#ffffff;"
+ORTHO = EDGE + "edgeStyle=orthogonalEdgeStyle;"
+FLOW = "flowAnimation=1;"  # draw.io's animated (moving dashes) connector
+
+
+class Diagram:
+    def __init__(self, name: str):
+        self.name = name
+        self.cells: list[tuple] = []
+        self._n = 0
+
+    def _id(self) -> str:
+        self._n += 1
+        return f"c{self._n}"
+
+    def box(self, en, de, x, y, w, h, style=SW, cid=None):
+        cid = cid or self._id()
+        self.cells.append(("v", cid, en, de, style, (x, y, w, h)))
+        return cid
+
+    def edge(self, src, dst, en="", de="", style=EDGE, points=()):
+        cid = self._id()
+        self.cells.append(("e", cid, en, de, style, (src, dst, points)))
+        return cid
+
+    def line(self, x1, y1, x2, y2, en="", de="", style=EDGE):
+        """An edge between two free points (no shapes attached)."""
+        cid = self._id()
+        self.cells.append(("p", cid, en, de, style, (x1, y1, x2, y2)))
+        return cid
+
+    def xml(self, lang: str) -> str:
+        out = ['<mxGraphModel adaptiveColors="auto"><root><mxCell id="0"/><mxCell id="1" parent="0"/>']
+        for kind, cid, en, de, style, geo in self.cells:
+            text = en if lang == "en" else (de if de is not None else en)
+            text = re.sub(r"  +", lambda m: "&nbsp;" * len(m.group(0)), text)
+            label = quoteattr(text)
+            st = quoteattr(style)
+            if kind == "v":
+                x, y, w, h = geo
+                out.append(f'<mxCell id="{cid}" value={label} style={st} vertex="1" parent="1">'
+                           f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')
+            elif kind == "e":
+                src, dst, points = geo
+                pts = ""
+                if points:
+                    pts = "<Array as=\"points\">" + "".join(
+                        f'<mxPoint x="{px}" y="{py}"/>' for px, py in points) + "</Array>"
+                out.append(f'<mxCell id="{cid}" value={label} style={st} edge="1" parent="1" '
+                           f'source="{src}" target="{dst}"><mxGeometry relative="1" as="geometry">{pts}'
+                           f'</mxGeometry></mxCell>')
+            else:
+                x1, y1, x2, y2 = geo
+                out.append(f'<mxCell id="{cid}" value={label} style={st} edge="1" parent="1">'
+                           f'<mxGeometry relative="1" as="geometry"><mxPoint x="{x1}" y="{y1}" as="sourcePoint"/>'
+                           f'<mxPoint x="{x2}" y="{y2}" as="targetPoint"/></mxGeometry></mxCell>')
+        out.append("</root></mxGraphModel>")
+        return "".join(out)
+
+
+DIAGRAMS: dict[str, Diagram] = {}
+
+
+def diagram(fn):
+    d = Diagram(fn.__name__.replace("_", "-"))
+    fn(d)
+    DIAGRAMS[d.name] = d
+    return fn
+
+
+# =====================================================================================
+# A1 — what a CPU is
+# =====================================================================================
+@diagram
+def a1_cpu_block(d: Diagram):
+    d.box("A CPU is a big state machine that reads its next step from memory",
+          "Eine CPU ist ein großer Zustandsautomat, der seinen nächsten Schritt aus dem Speicher liest",
+          20, 10, 900, 36, TITLE)
+    d.box("CPU core (one of the 4 Cortex-A76 cores in the lab)",
+          "CPU-Kern (einer der 4 Cortex-A76-Kerne im Lab)", 20, 60, 540, 380, GROUP)
+    pc = d.box("① <b>PC</b> – program counter<br><font face='Courier New'>0x4000_0008</font><br><i>address of the next instruction</i>",
+               "① <b>PC</b> – Programmzähler<br><font face='Courier New'>0x4000_0008</font><br><i>Adresse des nächsten Befehls</i>",
+               40, 100, 200, 80, CPU)
+    dec = d.box("② <b>Instruction decoder<br>+ control FSM</b><br><i>like the control FSM in your IP,<br>but the 'program' is data in RAM</i>",
+                "② <b>Befehlsdecoder + Steuer-FSM</b><br><i>wie die Steuer-FSM in deinem IP,<br>aber das Programm liegt als Daten im RAM</i>",
+                280, 100, 260, 90, CPU)
+    rf = d.box("<b>Register file</b><br>x0 … x30 (31 × 64 bit)<br>sp (stack pointer)<br>PSTATE (flags, level)<br><i>≈ a small multi-port RAM<br>inside the core</i>",
+               "<b>Registersatz</b><br>x0 … x30 (31 × 64 Bit)<br>sp (Stack-Pointer)<br>PSTATE (Flags, Level)<br><i>≈ ein kleines Multiport-RAM<br>im Kern</i>",
+               40, 230, 200, 190, CPU)
+    alu = d.box("③ <b>ALU</b><br>add, sub, and, or,<br>shift, compare",
+                "③ <b>ALU</b><br>add, sub, and, or,<br>shift, compare", 300, 230, 110, 80, CPU)
+    lsu = d.box("③ <b>Load/Store unit</b><br>ldr = read<br>str = write",
+                "③ <b>Load/Store</b><br>ldr = lesen<br>str = schreiben", 300, 330, 110, 90, CPU)
+    bus = d.box("<b>Bus master</b><br>address<br>data<br>read/write",
+                "<b>Bus-Master</b><br>Adresse<br>Daten<br>lesen/schreiben", 440, 230, 100, 190, CPU)
+    ic = d.box("<b>Interconnect</b><br>(address decoder)", "<b>Interconnect</b><br>(Adressdecoder)",
+               600, 60, 50, 380, PER + "horizontal=0;")
+    ram = d.box("<b>RAM</b> (program + data) ← instructions and data<br><font face='Courier New' style='font-size:11px'>"
+                "0x4000_0000  ldr  x1, =0x09000000<br>"
+                "0x4000_0004  adr  x2, msg<br>"
+                "0x4000_0008  ldrb w3, [x2], #1<br>"
+                "0x4000_000c  cbz  w3, 2f<br>"
+                "0x4000_0010  strb w3, [x1]<br>"
+                "0x4000_0014  b    1b<br>"
+                "0x4000_0020  'H','e','l','l','o',…</font>",
+                "<b>RAM</b> (Programm + Daten) ← Befehle und Daten<br><font face='Courier New' style='font-size:11px'>"
+                "0x4000_0000  ldr  x1, =0x09000000<br>"
+                "0x4000_0004  adr  x2, msg<br>"
+                "0x4000_0008  ldrb w3, [x2], #1<br>"
+                "0x4000_000c  cbz  w3, 2f<br>"
+                "0x4000_0010  strb w3, [x1]<br>"
+                "0x4000_0014  b    1b<br>"
+                "0x4000_0020  'H','e','l','l','o',…</font>",
+                690, 60, 300, 190, MEM + "align=left;spacingLeft=8;")
+    uart = d.box("<b>UART (PL011)</b> – an IP core<br>register bank at <font face='Courier New'>0x0900_0000</font>",
+                 "<b>UART (PL011)</b> – ein IP-Core<br>Registerbank bei <font face='Courier New'>0x0900_0000</font>",
+                 690, 330, 300, 70, PER)
+    d.edge(pc, dec, "", "", EDGE)
+    d.edge(dec, alu, "", "", EDGE + "exitX=0.288;exitY=1;entryX=0.5;entryY=0;")
+    d.edge(rf, alu, "", "", EDGE + "startArrow=block;startFill=1;")
+    d.edge(lsu, bus, "", "", EDGE)
+    d.edge(bus, ic, "", "", EDGE + FLOW + "startArrow=block;startFill=1;")
+    d.edge(ic, ram, "", "", EDGE + FLOW + "startArrow=block;startFill=1;")
+    d.edge(ic, uart, "", "", EDGE + FLOW)
+    d.box("<b>The loop the CPU repeats forever:</b> ① fetch the instruction at PC from memory → ② decode it → "
+          "③ execute it (compute in the ALU, or read/write memory) → PC = PC + 4 (or a jump target) → again.<br>"
+          "<b>The idea for an IP designer:</b> your FSM has its behaviour fixed in VHDL. A CPU's FSM is generic: what it does "
+          "next is an <i>instruction word</i> it reads from memory. Software is simply the contents of that memory.",
+          "<b>Die Schleife, die die CPU endlos wiederholt:</b> ① Befehl an Adresse PC aus dem Speicher holen → ② dekodieren → "
+          "③ ausführen (in der ALU rechnen oder Speicher lesen/schreiben) → PC = PC + 4 (oder Sprungziel) → von vorn.<br>"
+          "<b>Die Idee für IP-Entwickler:</b> Das Verhalten deiner FSM steht fest im VHDL. Die FSM einer CPU ist generisch: Was sie als Nächstes tut, "
+          "steht in einem <i>Befehlswort</i>, das sie aus dem Speicher liest. Software ist einfach der Inhalt dieses Speichers.",
+          20, 460, 970, 80, NOTE)
+
+
+# =====================================================================================
+# A2 — address map and memory-mapped I/O
+# =====================================================================================
+@diagram
+def a2_address_map(d: Diagram):
+    d.box("The address map of the lab's board (QEMU virt) – what the CPU sees",
+          "Die Adresskarte des Lab-Boards (QEMU virt) – was die CPU sieht", 20, 10, 900, 36, TITLE)
+    rows = [
+        ("0x4000_0000 – 0x1_3FFF_FFFF", "<b>RAM</b> 4 GiB", "<b>RAM</b> 4 GiB", MEM, 80),
+        ("0x1000_0000 – 0x3EFE_FFFF", "PCIe window (unused here)", "PCIe-Fenster (hier ungenutzt)", SW, 40),
+        ("0x0A00_0000 – 0x0A00_3FFF", "32 × virtio-mmio (virtual disk, network)", "32 × virtio-mmio (virtuelle Disk, Netzwerk)", PER, 40),
+        ("0x0903_0000", "PL061 GPIO (removed from the DT in this lab)", "PL061 GPIO (in diesem Lab aus dem DT entfernt)", RED, 30),
+        ("0x0902_0000", "fw_cfg (QEMU configuration interface)", "fw_cfg (QEMU-Konfigurationsschnittstelle)", PER, 30),
+        ("0x0901_0000", "PL031 real-time clock", "PL031 Echtzeituhr", PER, 30),
+        ("0x0900_0000", "<b>PL011 UART</b> (serial console)", "<b>PL011 UART</b> (serielle Konsole)", PER, 30),
+        ("0x080A_0000 – 0x08FF_FFFF", "GICv3 redistributors (one per core)", "GICv3-Redistributoren (je Kern einer)", CPU, 34),
+        ("0x0800_0000 – 0x0800_FFFF", "GICv3 distributor (interrupt controller)", "GICv3-Distributor (Interrupt-Controller)", CPU, 34),
+        ("0x0000_0000 – 0x07FF_FFFF", "Flash 2 × 64 MiB (U-Boot starts here)", "Flash 2 × 64 MiB (hier startet U-Boot)", FW, 50),
+    ]
+    y = 70
+    uart_id = None
+    for addr, en, de, style, h in rows:
+        d.box(f"<font face='Courier New'>{addr}</font>", None, 20, y, 210, h, TEXT + "align=right;verticalAlign=middle;")
+        cid = d.box(en, de, 240, y, 330, h, style + "rounded=0;")
+        if "PL011" in en:
+            uart_id = cid
+        y += h + 4
+    d.box("addresses grow ↑<br><i>(not drawn to scale)</i>", "Adressen wachsen ↑<br><i>(nicht maßstäblich)</i>",
+          240, y + 4, 330, 36, TEXT + "align=center;")
+    zoom = d.box("<b>Zoom: the PL011's register bank</b> (offset from 0x0900_0000)<br><font face='Courier New'>"
+                 "0x000  UARTDR    data: write = send byte, read = received byte<br>"
+                 "0x018  UARTFR    flags: TX FIFO full, RX FIFO empty, busy<br>"
+                 "0x024  UARTIBRD  baud rate divisor, integer part<br>"
+                 "0x028  UARTFBRD  baud rate divisor, fraction part<br>"
+                 "0x02C  UARTLCR_H line control: 8N1, FIFO enable<br>"
+                 "0x030  UARTCR    control: UART enable, TX enable, RX enable<br>"
+                 "0x038  UARTIMSC  interrupt mask (which events raise the IRQ)<br>"
+                 "0x03C  UARTRIS   raw interrupt status<br>"
+                 "0x040  UARTMIS   masked interrupt status (= RIS and IMSC)<br>"
+                 "0x044  UARTICR   interrupt clear (write 1 to clear)</font>",
+                 "<b>Zoom: die Registerbank des PL011</b> (Offset ab 0x0900_0000)<br><font face='Courier New'>"
+                 "0x000  UARTDR    Daten: schreiben = Byte senden, lesen = empfangenes Byte<br>"
+                 "0x018  UARTFR    Flags: TX-FIFO voll, RX-FIFO leer, busy<br>"
+                 "0x024  UARTIBRD  Baudraten-Teiler, ganzzahliger Teil<br>"
+                 "0x028  UARTFBRD  Baudraten-Teiler, Nachkommateil<br>"
+                 "0x02C  UARTLCR_H Leitungssteuerung: 8N1, FIFO an<br>"
+                 "0x030  UARTCR    Steuerung: UART an, TX an, RX an<br>"
+                 "0x038  UARTIMSC  Interrupt-Maske (welche Ereignisse den IRQ auslösen)<br>"
+                 "0x03C  UARTRIS   Roh-Interruptstatus<br>"
+                 "0x040  UARTMIS   maskierter Interruptstatus (= RIS und IMSC)<br>"
+                 "0x044  UARTICR   Interrupt löschen (1 schreiben = löschen)</font>",
+                 620, 230, 470, 230, PER + "align=left;spacingLeft=8;rounded=0;fontSize=12;")
+    d.edge(uart_id, zoom, "", "", EDGE + "dashed=1;endArrow=none;")
+    d.box("<b>Where to see this map yourself</b><br>• <font face='Courier New'>work/out/virt.dts</font> – the board description (device tree)<br>"
+          "• <font face='Courier New'>cat /proc/iomem</font> in dom0 – the map as Linux uses it<br>"
+          "• the Xen boot log: <font face='Courier New'>(XEN) - MMIO: …</font> lines",
+          "<b>Wo du diese Karte selbst siehst</b><br>• <font face='Courier New'>work/out/virt.dts</font> – die Boardbeschreibung (Device Tree)<br>"
+          "• <font face='Courier New'>cat /proc/iomem</font> in dom0 – die Karte, wie Linux sie nutzt<br>"
+          "• das Xen-Bootlog: Zeilen <font face='Courier New'>(XEN) - MMIO: …</font>",
+          620, 70, 470, 120, NOTE)
+
+
+@diagram
+def a2_store_path(d: Diagram):
+    d.box("One store instruction becomes one write to your register bank",
+          "Ein Store-Befehl wird zu einem Schreibzugriff auf deine Registerbank", 20, 10, 900, 36, TITLE)
+    a = d.box("<b>CPU</b> executes<br><font face='Courier New'>strb w3, [x1]</font><br>x1 = 0x0900_0000<br>w3 = 0x48 ('H')",
+              "<b>CPU</b> führt aus<br><font face='Courier New'>strb w3, [x1]</font><br>x1 = 0x0900_0000<br>w3 = 0x48 ('H')",
+              20, 70, 190, 110, CPU)
+    b = d.box("<b>Bus transaction</b><br>address = 0x0900_0000<br>data = 0x48<br>write, 1 byte",
+              "<b>Bus-Transaktion</b><br>Adresse = 0x0900_0000<br>Daten = 0x48<br>schreiben, 1 Byte",
+              260, 70, 190, 110, SW)
+    c = d.box("<b>Interconnect</b><br>compares the upper address bits:<br>0x0900_0xxx → select UART",
+              "<b>Interconnect</b><br>vergleicht die oberen Adressbits:<br>0x0900_0xxx → UART auswählen",
+              500, 70, 200, 110, PER)
+    e = d.box("<b>UART register decode</b><br>offset 0x000 = UARTDR<br>→ push 0x48 into TX FIFO",
+              "<b>UART-Registerdecoder</b><br>Offset 0x000 = UARTDR<br>→ 0x48 in den TX-FIFO",
+              750, 70, 200, 110, PER)
+    f = d.box("<b>Shift register → TX pin</b><br>start bit, 8 data bits, stop bit<br>→ 'H' on your terminal",
+              "<b>Schieberegister → TX-Pin</b><br>Startbit, 8 Datenbits, Stoppbit<br>→ 'H' im Terminal",
+              1000, 70, 200, 110, PER)
+    for s, t in ((a, b), (b, c), (c, e), (e, f)):
+        d.edge(s, t, "", "", EDGE + FLOW)
+    d.box("<b>Software side</b> (what the programmer writes)", "<b>Softwareseite</b> (was der Programmierer schreibt)",
+          20, 210, 560, 24, TEXT + "fontSize=13;")
+    d.box("// assembly (docs/learn/examples/bare-metal-uart/hello.S)<br>"
+          "ldr   x1, =0x09000000    // x1 = UART base address<br>"
+          "strb  w3, [x1]           // write 1 byte to offset 0<br><br>"
+          "/* the same in C: a pointer to a fixed address */<br>"
+          "#define UARTDR ((volatile uint8_t *)0x09000000)<br>"
+          "*UARTDR = 'H';",
+          "// Assembler (docs/learn/examples/bare-metal-uart/hello.S)<br>"
+          "ldr   x1, =0x09000000    // x1 = UART-Basisadresse<br>"
+          "strb  w3, [x1]           // 1 Byte an Offset 0 schreiben<br><br>"
+          "/* dasselbe in C: ein Zeiger auf eine feste Adresse */<br>"
+          "#define UARTDR ((volatile uint8_t *)0x09000000)<br>"
+          "*UARTDR = 'H';",
+          20, 238, 560, 140, CODE)
+    d.box("<b>Hardware side</b> (what you write in VHDL – simplified APB slave)",
+          "<b>Hardwareseite</b> (was du in VHDL schreibst – vereinfachter APB-Slave)",
+          620, 210, 580, 24, TEXT + "fontSize=13;")
+    d.box("-- PL011 has an AMBA APB slave interface<br>"
+          "if rising_edge(pclk) then<br>"
+          "&nbsp;&nbsp;tx_fifo_wr &lt;= '0';<br>"
+          "&nbsp;&nbsp;if psel = '1' and penable = '1' and pwrite = '1' then<br>"
+          "&nbsp;&nbsp;&nbsp;&nbsp;case paddr(11 downto 2) is<br>"
+          "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;when \"0000000000\" =&gt;  -- 0x000 UARTDR<br>"
+          "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tx_fifo_wr &nbsp;&nbsp;&lt;= '1';<br>"
+          "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tx_fifo_data &lt;= pwdata(7 downto 0);<br>"
+          "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;when others =&gt; null;",
+          None, 620, 238, 580, 140, CODE)
+    d.box("Both sides describe the same event. The address is the only contract between them, and the device tree "
+          "(chapter A2, section 4) is how software learns it.",
+          "Beide Seiten beschreiben dasselbe Ereignis. Die Adresse ist der einzige Vertrag zwischen ihnen, und über den Device Tree "
+          "(Kapitel A2, Abschnitt 4) erfährt die Software sie.",
+          20, 395, 1180, 40, NOTE)
+
+
+# =====================================================================================
+# A3 — interrupts
+# =====================================================================================
+@diagram
+def a3_interrupt_path(d: Diagram):
+    d.box("From your IP's irq output to the code that handles it (Linux directly on the hardware, no Xen)",
+          "Vom irq-Ausgang deines IPs bis zum Code, der ihn behandelt (Linux direkt auf der Hardware, ohne Xen)", 20, 10, 1000, 36, TITLE)
+    uart = d.box("<b>UART (PL011)</b><br>byte received →<br>UARTRIS.RXRIS = 1<br>UARTIMSC.RXIM = 1<br>→ <b>UARTINTR = '1'</b>",
+                 "<b>UART (PL011)</b><br>Byte empfangen →<br>UARTRIS.RXRIS = 1<br>UARTIMSC.RXIM = 1<br>→ <b>UARTINTR = '1'</b>",
+                 20, 70, 170, 130, PER)
+    gicd = d.box("<b>GIC distributor</b><br>wire SPI 1 → <b>INTID 33</b><br>(SPIs start at 32)<br>enabled? priority?<br>which core?<br>state: <i>pending</i>",
+                 "<b>GIC-Distributor</b><br>Leitung SPI 1 → <b>INTID 33</b><br>(SPIs beginnen bei 32)<br>freigegeben? Priorität?<br>welcher Kern?<br>Zustand: <i>pending</i>",
+                 250, 70, 180, 130, CPU)
+    gicr = d.box("<b>Redistributor +<br>CPU interface</b><br>(one per core)<br>priority mask,<br>signals IRQ to core",
+                 "<b>Redistributor +<br>CPU-Interface</b><br>(je Kern eines)<br>Prioritätsmaske,<br>meldet IRQ an Kern",
+                 490, 70, 170, 130, CPU)
+    core = d.box("<b>CPU core</b><br>finishes current instruction,<br>saves PC + PSTATE,<br>jumps to the <b>vector table</b><br>(address in VBAR_EL1)",
+                 "<b>CPU-Kern</b><br>beendet aktuellen Befehl,<br>sichert PC + PSTATE,<br>springt in die <b>Vektortabelle</b><br>(Adresse in VBAR_EL1)",
+                 720, 70, 200, 130, CPU)
+    d.edge(uart, gicd, "irq wire", "irq-Leitung", EDGE + FLOW)
+    d.edge(gicd, gicr, "", "", EDGE + FLOW)
+    d.edge(gicr, core, "IRQ", "IRQ", EDGE + FLOW)
+    entry = d.box("<b>Kernel IRQ entry</b><br><font face='Courier New'>gic_handle_irq()</font><br>reads ICC_IAR1_EL1 → 33<br>(GIC state: <i>active</i>)<br>finds the handler for 33",
+                  "<b>Kernel-IRQ-Einstieg</b><br><font face='Courier New'>gic_handle_irq()</font><br>liest ICC_IAR1_EL1 → 33<br>(GIC-Zustand: <i>active</i>)<br>sucht den Handler für 33",
+                  720, 250, 200, 120, SW)
+    isr = d.box("<b>Driver handler</b><br><font face='Courier New'>pl011_int()</font><br>reads UARTMIS: why?<br>reads UARTDR: the byte<br>writes UARTICR: clear",
+                "<b>Treiber-Handler</b><br><font face='Courier New'>pl011_int()</font><br>liest UARTMIS: warum?<br>liest UARTDR: das Byte<br>schreibt UARTICR: löschen",
+                440, 250, 220, 110, SW)
+    eoi = d.box("<b>End of interrupt</b><br>write ICC_EOIR1_EL1<br>(GIC state: <i>inactive</i>)<br><font face='Courier New'>eret</font> → back to the<br>interrupted program",
+                "<b>Interrupt-Ende</b><br>ICC_EOIR1_EL1 schreiben<br>(GIC-Zustand: <i>inactive</i>)<br><font face='Courier New'>eret</font> → zurück ins<br>unterbrochene Programm",
+                180, 250, 200, 110, SW)
+    d.edge(core, entry, "", "", EDGE + FLOW)
+    d.edge(entry, isr, "", "", EDGE + FLOW)
+    d.edge(isr, eoi, "", "", EDGE + FLOW)
+    d.edge(isr, uart, "register reads/writes<br>→ UARTINTR = '0'", "Registerzugriffe<br>→ UARTINTR = '0'",
+           ORTHO + "dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;", points=((550, 400), (105, 400)))
+    d.box("<b>Check it in the lab (dom0):</b> <font face='Courier New'>cat /proc/interrupts</font> shows "
+          "<font face='Courier New'>16: … GICv3 34 Level rtc-pl031</font>. The RTC is SPI 2 in the device tree "
+          "(<font face='Courier New'>interrupts = &lt;0x00 0x02 0x04&gt;</font>) → 32 + 2 = INTID 34, level-triggered. "
+          "INTID 33 (the UART) is missing in dom0's list: Xen keeps the UART for its own console.",
+          "<b>Im Lab prüfen (dom0):</b> <font face='Courier New'>cat /proc/interrupts</font> zeigt "
+          "<font face='Courier New'>16: … GICv3 34 Level rtc-pl031</font>. Die RTC ist im Device Tree SPI 2 "
+          "(<font face='Courier New'>interrupts = &lt;0x00 0x02 0x04&gt;</font>) → 32 + 2 = INTID 34, pegelgesteuert. "
+          "INTID 33 (der UART) fehlt in der Liste von dom0: Xen behält den UART für seine eigene Konsole.",
+          20, 430, 900, 70, NOTE)
+
+
+# =====================================================================================
+# A4 — exception levels
+# =====================================================================================
+@diagram
+def a4_exception_levels(d: Diagram):
+    d.box("Exception levels: four privilege rings, with the most powerful at the bottom",
+          "Exception Levels: vier Privilegstufen, die mächtigste unten", 20, 10, 1000, 36, TITLE)
+    d.box("A typical Arm Linux board", "Ein typisches Arm-Linux-Board", 160, 60, 300, 30, TEXT + "fontStyle=1;fontSize=14;align=center;")
+    d.box("This lab (Xen)", "Dieses Lab (Xen)", 500, 60, 480, 30, TEXT + "fontStyle=1;fontSize=14;align=center;")
+    levels = [
+        ("EL0", "user space<br>least privilege", "User Space<br>geringstes Privileg", "#f5f5f5"),
+        ("EL1", "OS kernel", "Betriebssystemkern", "#dae8fc"),
+        ("EL2", "hypervisor", "Hypervisor", "#e1d5e7"),
+        ("EL3", "secure monitor<br>most privilege", "Secure Monitor<br>höchstes Privileg", "#fff2cc"),
+    ]
+    y = 100
+    for el, en, de, col in levels:
+        d.box(f"<b>{el}</b><br><span style='font-weight:normal;font-size:11px'>{en}</span>",
+              f"<b>{el}</b><br><span style='font-weight:normal;font-size:11px'>{de}</span>",
+              20, y, 120, 90, BAND + f"fillColor={col};strokeColor=#999999;")
+        y += 100
+    # left column
+    d.box("apps: shell, ls, your program", "Apps: Shell, ls, dein Programm", 160, 110, 300, 70, SW)
+    k = d.box("Linux kernel: drivers, scheduler, memory manager",
+              "Linux-Kernel: Treiber, Scheduler, Speicherverwaltung", 160, 210, 300, 70, CPU)
+    d.box("unused (or KVM)", "ungenutzt (oder KVM)", 160, 310, 300, 70, SW + "dashed=1;fontColor=#999999;")
+    d.box("firmware: TF-A (Trusted Firmware-A), PSCI power control",
+          "Firmware: TF-A (Trusted Firmware-A), PSCI-Energiesteuerung", 160, 410, 300, 70, FW)
+    # right column
+    d.box("dom0 apps: <b>xl</b>, xenstored, shell", "dom0-Apps: <b>xl</b>, xenstored, Shell", 500, 110, 230, 70, SW)
+    d.box("domU apps", "domU-Apps", 750, 110, 230, 70, SW)
+    d.box("dom0 Linux kernel", "dom0-Linux-Kernel", 500, 210, 230, 70, CPU)
+    d.box("domU Linux kernel", "domU-Linux-Kernel", 750, 210, 230, 70, CPU)
+    d.box("<b>Xen hypervisor</b> – owns the real CPUs, RAM, GIC and the UART",
+          "<b>Xen-Hypervisor</b> – besitzt die echten CPUs, RAM, GIC und den UART", 500, 310, 480, 70, XEN)
+    d.box("not emulated here (QEMU virt without secure=on).<br>On Versal: TF-A runs here.",
+          "hier nicht emuliert (QEMU virt ohne secure=on).<br>Auf Versal: hier läuft TF-A.", 500, 410, 480, 70,
+          FW + "dashed=1;")
+    # transitions
+    d.line(1010, 180, 1010, 220, "<font face='Courier New'>svc</font> (system call)", "<font face='Courier New'>svc</font> (Systemaufruf)",
+           EDGE + "align=left;labelPosition=right;spacingLeft=4;")
+    d.line(1010, 280, 1010, 320, "<font face='Courier New'>hvc</font> (hypercall)", "<font face='Courier New'>hvc</font> (Hypercall)",
+           EDGE + "align=left;labelPosition=right;spacingLeft=4;")
+    d.line(1010, 380, 1010, 420, "<font face='Courier New'>smc</font> (secure monitor call)", "<font face='Courier New'>smc</font> (Secure Monitor Call)",
+           EDGE + "align=left;labelPosition=right;spacingLeft=4;")
+    d.line(1240, 420, 1240, 180, "<font face='Courier New'>eret</font> (return)", "<font face='Courier New'>eret</font> (Rücksprung)",
+           EDGE + "dashed=1;align=left;labelPosition=right;spacingLeft=4;")
+    d.box("<b>Rule:</b> code only gets to a more privileged level through an <i>exception</i>: an instruction asking for it "
+          "(svc/hvc/smc), an interrupt, or a fault. It returns with <font face='Courier New'>eret</font>. Each level controls what "
+          "the levels above it may touch. That is how the hardware itself, not good behaviour, keeps a guest away from Xen's memory.",
+          "<b>Regel:</b> Code kommt nur durch eine <i>Exception</i> auf eine privilegiertere Stufe: einen Befehl, der darum bittet "
+          "(svc/hvc/smc), einen Interrupt oder einen Fehler. Zurück geht es mit <font face='Courier New'>eret</font>. Jede Stufe legt fest, "
+          "was die Stufen über ihr anfassen dürfen. So hält die Hardware selbst, nicht gutes Benehmen, einen Gast von Xens Speicher fern.",
+          20, 500, 1000, 70, NOTE)
+
+
+# =====================================================================================
+# A5 — virtual memory, MMU, two stages
+# =====================================================================================
+@diagram
+def a5_translation(d: Diagram):
+    d.box("Address translation: every load and store goes through the MMU",
+          "Adressübersetzung: Jeder Load und Store läuft durch die MMU", 20, 10, 1000, 36, TITLE)
+    d.box("<b>1 · One stage (Linux without Xen)</b>", "<b>1 · Eine Stufe (Linux ohne Xen)</b>", 20, 55, 600, 26, TEXT + "fontSize=14;")
+    va = d.box("<b>Virtual address (VA)</b><br>what the program uses<br><font face='Courier New'>0x0000_aaaa_bbbb_c123</font>",
+               "<b>Virtuelle Adresse (VA)</b><br>was das Programm benutzt<br><font face='Courier New'>0x0000_aaaa_bbbb_c123</font>",
+               20, 90, 210, 80, SW)
+    split = d.box("<font face='Courier New'>[ page number | offset ]</font><br>upper bits: which 4 KiB page<br>lower 12 bits: byte in the page (kept)",
+                  "<font face='Courier New'>[ Seitennummer | Offset ]</font><br>obere Bits: welche 4-KiB-Seite<br>untere 12 Bits: Byte in der Seite (bleibt)",
+                  270, 90, 240, 80, SW)
+    mmu = d.box("<b>MMU</b><br>TLB (cache of recent translations)<br>miss → walk the page tables in RAM<br>tables written by the kernel (TTBR0/1_EL1)",
+                "<b>MMU</b><br>TLB (Cache der letzten Übersetzungen)<br>Miss → Seitentabellen im RAM durchlaufen<br>Tabellen schreibt der Kernel (TTBR0/1_EL1)",
+                550, 80, 260, 100, CPU)
+    pa = d.box("<b>Physical address (PA)</b><br>goes out on the bus<br><font face='Courier New'>0x0000_0000_c3a2_1123</font>",
+               "<b>Physikalische Adresse (PA)</b><br>geht auf den Bus<br><font face='Courier New'>0x0000_0000_c3a2_1123</font>",
+               850, 90, 210, 80, MEM)
+    d.edge(va, split, "", "", EDGE)
+    d.edge(split, mmu, "", "", EDGE + FLOW)
+    d.edge(mmu, pa, "", "", EDGE + FLOW)
+    d.box("no mapping or no permission → <b>fault</b> (exception to EL1): e.g. 'Segmentation fault'",
+          "keine Abbildung oder keine Berechtigung → <b>Fault</b> (Exception nach EL1): z. B. „Segmentation fault“",
+          550, 185, 510, 26, TEXT + "fontColor=#b85450;")
+
+    d.box("<b>2 · Two stages (a guest under Xen)</b>", "<b>2 · Zwei Stufen (ein Gast unter Xen)</b>", 20, 230, 600, 26, TEXT + "fontSize=14;")
+    va2 = d.box("<b>VA</b><br>program in the guest", "<b>VA</b><br>Programm im Gast", 20, 270, 150, 70, SW)
+    s1 = d.box("<b>Stage 1</b><br>guest kernel's tables<br>(EL1 controls them)", "<b>Stage 1</b><br>Tabellen des Gast-Kernels<br>(EL1 steuert sie)",
+               210, 265, 180, 80, CPU)
+    ipa = d.box("<b>IPA</b> – intermediate physical address<br>what the guest <i>believes</i> is physical",
+                "<b>IPA</b> – Intermediate Physical Address<br>was der Gast für physikalisch <i>hält</i>",
+                430, 265, 220, 80, SW)
+    s2 = d.box("<b>Stage 2</b><br>Xen's tables, one set per domain<br>(EL2 controls them, VTTBR_EL2)", "<b>Stage 2</b><br>Xens Tabellen, je Domain ein Satz<br>(EL2 steuert sie, VTTBR_EL2)",
+               690, 265, 200, 80, XEN)
+    pa2 = d.box("<b>PA</b><br>real RAM / device", "<b>PA</b><br>echtes RAM / Gerät", 930, 270, 130, 70, MEM)
+    for s, t in ((va2, s1), (s1, ipa), (ipa, s2), (s2, pa2)):
+        d.edge(s, t, "", "", EDGE + FLOW)
+
+    d.box("<b>Real numbers from this lab</b><br>"
+          "• <b>dom0</b> is mapped 1:1 (IPA = PA). Xen log: <font face='Courier New'>Allocating 1:1 mappings totalling 1024MB for d0</font>, "
+          "<font face='Courier New'>BANK[0] 0xc0000000-0x100000000</font>. In dom0, <font face='Courier New'>/proc/iomem</font> shows "
+          "<font face='Courier New'>c0000000-ffffffff : System RAM</font>.<br>"
+          "• A <b>domU</b> always sees its RAM starting at IPA <font face='Courier New'>0x4000_0000</font> (GUEST_RAM0_BASE in Xen's "
+          "<font face='Courier New'>public/arch-arm.h</font>). Stage 2 puts it wherever Xen found free physical RAM.<br>"
+          "• Stage 2 is also a <b>filter</b>: the UART at 0x0900_0000 is not in dom0's stage-2 tables, so it is missing from dom0's "
+          "<font face='Courier New'>/proc/iomem</font>, and an access would fault into Xen.",
+          "<b>Echte Zahlen aus diesem Lab</b><br>"
+          "• <b>dom0</b> ist 1:1 abgebildet (IPA = PA). Xen-Log: <font face='Courier New'>Allocating 1:1 mappings totalling 1024MB for d0</font>, "
+          "<font face='Courier New'>BANK[0] 0xc0000000-0x100000000</font>. In dom0 zeigt <font face='Courier New'>/proc/iomem</font> "
+          "<font face='Courier New'>c0000000-ffffffff : System RAM</font>.<br>"
+          "• Ein <b>domU</b> sieht sein RAM immer ab IPA <font face='Courier New'>0x4000_0000</font> (GUEST_RAM0_BASE in Xens "
+          "<font face='Courier New'>public/arch-arm.h</font>). Stage 2 legt es dorthin, wo Xen freies physikalisches RAM gefunden hat.<br>"
+          "• Stage 2 ist auch ein <b>Filter</b>: Der UART bei 0x0900_0000 steht nicht in den Stage-2-Tabellen von dom0. Deshalb fehlt er in "
+          "<font face='Courier New'>/proc/iomem</font> von dom0, und ein Zugriff würde in Xen einen Fault auslösen.",
+          20, 370, 1040, 130, NOTE)
+
+
+# =====================================================================================
+# A6 — operating system and boot chain
+# =====================================================================================
+@diagram
+def a6_software_stack(d: Diagram):
+    d.box("What an operating system is: the layers inside dom0",
+          "Was ein Betriebssystem ist: die Schichten in dom0", 20, 10, 900, 36, TITLE)
+    d.box("<b>User space (EL0)</b> – programs, each in its own virtual address space",
+          "<b>User Space (EL0)</b> – Programme, jedes in seinem eigenen virtuellen Adressraum", 20, 60, 900, 120, GROUP)
+    apps = [("/sbin/init<br>(BusyBox)", None), ("sh<br>(the shell)", "sh<br>(die Shell)"), ("xl<br>(Xen toolstack)", "xl<br>(Xen-Toolstack)"),
+            ("xenstored", None), ("xenconsoled", None), ("ls, cat, dmesg …", None)]
+    x = 40
+    for en, de in apps:
+        d.box(en, de, x, 95, 130, 70, SW)
+        x += 145
+    d.box("<b>System call interface</b> – <font face='Courier New'>svc #0</font>: open, read, write, ioctl, mmap, …",
+          "<b>Systemaufruf-Schnittstelle</b> – <font face='Courier New'>svc #0</font>: open, read, write, ioctl, mmap, …",
+          20, 195, 900, 36, BASE + "fillColor=#e6e6e6;strokeColor=#666666;")
+    d.box("<b>Linux kernel (EL1)</b> – one program, full access to the hardware it was given",
+          "<b>Linux-Kernel (EL1)</b> – ein Programm mit vollem Zugriff auf die Hardware, die es bekommen hat", 20, 245, 900, 150, GROUP)
+    parts = [("scheduler<br>(who runs on which core)", "Scheduler<br>(wer läuft auf welchem Kern)"),
+             ("memory manager<br>(page tables)", "Speicherverwaltung<br>(Seitentabellen)"),
+             ("file systems<br>(ext4, proc, sys)", "Dateisysteme<br>(ext4, proc, sys)"),
+             ("network stack<br>(bridge xenbr0)", "Netzwerkstack<br>(Bridge xenbr0)")]
+    x = 40
+    for en, de in parts:
+        d.box(en, de, x, 280, 200, 50, CPU)
+        x += 215
+    d.box("<b>drivers</b>: one per IP core type – pl031 (RTC), virtio-blk (disk), gic-v3, Xen: hvc_xen (console), xen-netback, evtchn, gntdev …",
+          "<b>Treiber</b>: je IP-Core-Typ einer – pl031 (RTC), virtio-blk (Disk), gic-v3, Xen: hvc_xen (Konsole), xen-netback, evtchn, gntdev …",
+          40, 340, 860, 40, CPU)
+    d.box("<b>Hardware</b> (in dom0's case: what Xen passes through or emulates) – CPU cores, RAM, GIC, RTC, virtio disk",
+          "<b>Hardware</b> (bei dom0: was Xen durchreicht oder emuliert) – CPU-Kerne, RAM, GIC, RTC, virtio-Disk",
+          20, 410, 900, 40, PER)
+    d.box("<b>Root filesystem</b> (/dev/vda2, ext4)<br>all files of user space: /sbin/init, /bin/sh, /usr/sbin/xl, /etc/…",
+          "<b>Root-Dateisystem</b> (/dev/vda2, ext4)<br>alle Dateien des User Space: /sbin/init, /bin/sh, /usr/sbin/xl, /etc/…",
+          950, 60, 220, 120, MEM)
+    d.box("A <b>driver</b> is the software half of an IP core: it knows the register map and the interrupt, and "
+          "offers the rest of the system a standard interface (a file in /dev, a network card, a disk).",
+          "Ein <b>Treiber</b> ist die Softwarehälfte eines IP-Cores: Er kennt die Registerkarte und den Interrupt und "
+          "bietet dem restlichen System eine Standardschnittstelle (eine Datei in /dev, eine Netzwerkkarte, eine Disk).",
+          950, 260, 220, 190, NOTE)
+
+
+@diagram
+def a6_boot_chain(d: Diagram):
+    d.box("The boot chain: each stage loads the next one into RAM and jumps to it",
+          "Die Bootkette: Jede Stufe lädt die nächste ins RAM und springt hinein", 20, 10, 1100, 36, TITLE)
+    lanes = [
+        ("This lab<br>(QEMU)", "Dieses Lab<br>(QEMU)", [
+            ("QEMU reset<br>CPUs start at EL2", "QEMU-Reset<br>CPUs starten in EL2", FW),
+            ("<b>U-Boot</b><br>from flash (-bios)", "<b>U-Boot</b><br>aus dem Flash (-bios)", FW),
+            ("<b>boot.scr</b><br>loads xen, Image,<br>virt.dtb from disk", "<b>boot.scr</b><br>lädt xen, Image,<br>virt.dtb von Disk", FW),
+            ("<b>Xen</b> (EL2)<br>takes the machine,<br>builds dom0", "<b>Xen</b> (EL2)<br>übernimmt die Maschine,<br>baut dom0", XEN),
+            ("<b>dom0 Linux</b> (EL1)<br>drivers, mounts<br>/dev/vda2", "<b>dom0-Linux</b> (EL1)<br>Treiber, mountet<br>/dev/vda2", CPU),
+            ("<b>/sbin/init</b> (EL0)<br>rc.sysinit: xenstored,<br>xenconsoled, xenbr0", "<b>/sbin/init</b> (EL0)<br>rc.sysinit: xenstored,<br>xenconsoled, xenbr0", SW),
+            ("root shell<br><font face='Courier New'>[dom0] ~ #</font>", "Root-Shell<br><font face='Courier New'>[dom0] ~ #</font>", SW),
+        ]),
+        ("Real Versal<br>board", "Echtes<br>Versal-Board", [
+            ("<b>BootROM</b><br>in the PMC<br>(fixed in silicon)", "<b>BootROM</b><br>im PMC<br>(fest im Silizium)", FW),
+            ("<b>PLM</b><br>loads the PDI:<br>PL bitstream, …", "<b>PLM</b><br>lädt das PDI:<br>PL-Bitstream, …", FW),
+            ("<b>TF-A</b> (EL3)<br>secure monitor,<br>PSCI", "<b>TF-A</b> (EL3)<br>Secure Monitor,<br>PSCI", FW),
+            ("<b>U-Boot</b> (EL2)<br>runs boot.scr", "<b>U-Boot</b> (EL2)<br>führt boot.scr aus", FW),
+            ("<b>Xen</b> (EL2)", "<b>Xen</b> (EL2)", XEN),
+            ("<b>dom0 Linux</b> (EL1)", "<b>dom0-Linux</b> (EL1)", CPU),
+            ("init, shell, xl …", "init, Shell, xl …", SW),
+        ]),
+    ]
+    y = 70
+    for lname_en, lname_de, steps in lanes:
+        d.box(f"<b>{lname_en}</b>", f"<b>{lname_de}</b>", 20, y, 100, 90, TEXT + "verticalAlign=middle;")
+        prev = None
+        x = 130
+        for en, de, st in steps:
+            cid = d.box(en, de, x, y, 140, 90, st + "fontSize=12;")
+            if prev:
+                d.edge(prev, cid, "", "", EDGE + FLOW)
+            prev = cid
+            x += 160
+        y += 130
+    d.box("<b>Why so many stages?</b> Each one can do a little more than the one before: the BootROM can only read a fixed place; "
+          "U-Boot understands file systems and scripts; Xen and Linux need RAM, a device tree and a command line that someone "
+          "else prepared. The hand-over is always the same: code in RAM + the address of the device tree in register x0 + a jump.",
+          "<b>Warum so viele Stufen?</b> Jede kann etwas mehr als die vorige: Das BootROM kann nur von einer festen Stelle lesen; "
+          "U-Boot versteht Dateisysteme und Skripte; Xen und Linux brauchen RAM, einen Device Tree und eine Kommandozeile, die jemand "
+          "anderes vorbereitet hat. Die Übergabe ist immer gleich: Code im RAM + Adresse des Device Trees in Register x0 + ein Sprung.",
+          20, 330, 1230, 70, NOTE)
+
+
+# =====================================================================================
+# Tutorial 1 — the boot log as a timeline
+# =====================================================================================
+@diagram
+def t1_boot_timeline(d: Diagram):
+    d.box("Tutorial 1: what to look for in the console while the board boots (times from a real run on this PC)",
+          "Tutorial 1: Worauf du in der Konsole beim Booten achtest (Zeiten aus einem echten Lauf auf diesem PC)",
+          20, 10, 1200, 36, TITLE)
+    d.line(20, 140, 1240, 140, "", "", EDGE + "strokeColor=#333333;")
+    marks = [
+        (20, "t ≈ 0 s", "U-Boot 2025.10 …<br>Hit any key to stop autoboot", "U-Boot 2025.10 …<br>Hit any key to stop autoboot",
+         "firmware/bootloader is running", "Firmware/Bootloader läuft", FW),
+        (225, "t ≈ 2 s", "… /boot.scr<br>Starting kernel ...", "… /boot.scr<br>Starting kernel ...",
+         "U-Boot found the script, loaded Xen and jumps", "U-Boot fand das Skript, lud Xen und springt", FW),
+        (430, "t ≈ 3 s", "(XEN) Xen version 4.22.1<br>(XEN) GICv3 initialization", "(XEN) Xen version 4.22.1<br>(XEN) GICv3 initialization",
+         "the hypervisor sets up the machine", "der Hypervisor richtet die Maschine ein", XEN),
+        (635, "t ≈ 3 s", "(XEN) *** LOADING DOMAIN 0 ***<br>(XEN) - MMIO: …", "(XEN) *** LOADING DOMAIN 0 ***<br>(XEN) - MMIO: …",
+         "Xen builds dom0 and gives it devices", "Xen baut dom0 und gibt ihm Geräte", XEN),
+        (840, "t ≈ 4 s", "[ 0.000000] Linux version 6.18.67<br>[ 1.466026] Run /sbin/init", "[ 0.000000] Linux version 6.18.67<br>[ 1.466026] Run /sbin/init",
+         "dom0's kernel boots, then starts user space", "Kernel von dom0 bootet, startet dann User Space", CPU),
+        (1040, "t ≈ 10 s", "[dom0] ~ #", "[dom0] ~ #",
+         "root shell: you are in dom0", "Root-Shell: du bist in dom0", SW),
+    ]
+    for x, t, en, de, wen, wde, st in marks:
+        d.box(f"<b>{t}</b>", None, x, 110, 195, 24, TEXT + "align=center;")
+        d.box(f"<font face='Courier New' style='font-size:11px'>{en}</font>", f"<font face='Courier New' style='font-size:11px'>{de}</font>",
+              x, 160, 195, 70, st + "align=left;spacingLeft=4;")
+        d.box(f"<i>{wen}</i>", f"<i>{wde}</i>", x, 235, 195, 40, TEXT + "align=center;")
+        d.line(x + 97, 140, x + 97, 160, "", "", EDGE + "endArrow=none;strokeWidth=1;strokeColor=#333333;")
+    d.box("Everything before <font face='Courier New'>(XEN)</font> lines is U-Boot. Every line that starts with "
+          "<font face='Courier New'>(XEN)</font> is printed by the hypervisor directly to the UART. Every line that starts "
+          "with <font face='Courier New'>[ seconds ]</font> is dom0's Linux kernel; its text reaches the UART through Xen (hypercall).",
+          "Alles vor den <font face='Courier New'>(XEN)</font>-Zeilen ist U-Boot. Jede Zeile, die mit <font face='Courier New'>(XEN)</font> "
+          "beginnt, gibt der Hypervisor direkt auf dem UART aus. Jede Zeile, die mit <font face='Courier New'>[ Sekunden ]</font> beginnt, "
+          "kommt vom Linux-Kernel von dom0; sein Text erreicht den UART über Xen (Hypercall).",
+          20, 295, 1200, 55, NOTE)
+
+
+# =====================================================================================
+def find_drawio() -> list[str]:
+    if os.environ.get("DRAWIO"):
+        return [os.environ["DRAWIO"]]
+    for cand in ("drawio", "/mnt/c/Program Files/draw.io/draw.io.exe",
+                 "/Applications/draw.io.app/Contents/MacOS/draw.io"):
+        if shutil.which(cand) or Path(cand).exists():
+            return [cand]
+    sys.exit("draw.io Desktop not found; set DRAWIO=/path/to/drawio")
+
+
+def export(names: list[str]) -> None:
+    drawio = find_drawio()
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+        for name in names:
+            dg = DIAGRAMS[name]
+            for lang in ("en", "de"):
+                src = Path(tmp) / f"{name}.{lang}.drawio"
+                out = Path(tmp) / f"{name}.{lang}.drawio.svg"
+                src.write_text(dg.xml(lang), encoding="utf-8")
+                # relative paths: works for native Linux/macOS and for the Windows exe under WSL
+                subprocess.run(drawio + ["-x", "-f", "svg", "-e", "-b", "10", "-o", out.name, src.name],
+                               cwd=tmp, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                dest = IMG / lang / f"{name}.drawio.svg"
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(out), dest)
+                print(f"  {dest.relative_to(HERE.parent.parent.parent)}")
+
+
+if __name__ == "__main__":
+    wanted = sys.argv[1:] or list(DIAGRAMS)
+    unknown = [w for w in wanted if w not in DIAGRAMS]
+    if unknown:
+        sys.exit(f"unknown diagram(s): {unknown}; known: {list(DIAGRAMS)}")
+    export(wanted)

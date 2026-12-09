@@ -1,0 +1,4 @@
+
+  You are inside a Xen domU.  Try:  cat /sys/hypervisor/type   dmesg | grep -i xen
+  poweroff ends this guest.  (xl guest: Ctrl-] returns to dom0)
+

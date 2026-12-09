@@ -1,0 +1,16 @@
+#!/bin/sh
+# domU initramfs entry point: work out which console we got, then start init.
+#   xl-created guests  -> hvc0     (PV console, served by xenconsoled in dom0)
+#   dom0less guests    -> ttyAMA0  (virtual PL011 UART emulated by Xen: vpl011)
+mount -t proc proc /proc
+CON=hvc0
+for arg in $(cat /proc/cmdline); do
+    case $arg in console=*) c=${arg#console=}; CON=${c%%,*} ;; esac
+done
+cat > /etc/inittab <<INITTAB
+::sysinit:/etc/xenlab/rc.sysinit
+$CON::respawn:/sbin/getty -n -l /etc/xenlab/autologin 0 $CON vt100
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
+INITTAB
+exec /sbin/init

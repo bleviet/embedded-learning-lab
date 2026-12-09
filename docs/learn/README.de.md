@@ -1,0 +1,90 @@
+# Lernpfad: vom IP-Core zu Xen auf Versal
+
+**English:** [README.md](README.md)
+
+Dieser Lernpfad vermittelt das Thema dieses Repositorys (den **Xen-Hypervisor auf
+Arm/Versal**, mit **Embedded Linux** als dom0 und als Gäste) für jemanden, der IP-Cores
+in VHDL entwickelt, aber noch nicht auf der Prozessorseite gearbeitet hat. Er beginnt bei
+„Was macht eine CPU?“ und baut Mechanismus für Mechanismus auf, bis Xen als ganz normales
+Programm verständlich wird, das genau diese Mechanismen nutzt.
+
+Er folgt dem [Diátaxis](https://diataxis.fr/)-Framework: vier Dokumentarten für vier
+verschiedene Bedürfnisse.
+
+| | **Lernen** (Studium) | **Arbeiten** (im Job) |
+|---|---|---|
+| **Tun** (praktisch) | **Tutorials**: geführte Lektionen mit garantiertem Ergebnis | **How-to-Anleitungen**: Rezepte für eine konkrete Aufgabe *(Lieferung 3)* |
+| **Denken** (theoretisch) | **Erklärung**: warum die Dinge so sind, wie sie sind | **Referenz**: Fakten zum Nachschlagen *(Lieferung 3)* |
+
+## Empfohlene Reihenfolge
+
+Lies **ein Erklärungskapitel und probiere dann im Lab aus, was es beschreibt**.
+Tutorial 1 funktioniert am besten nach A1–A3, du kannst es aber auch zuerst machen,
+wenn du das System lieber laufen siehst, bevor du es studierst.
+
+### Teil A · Prozessor-Grundlagen (Erklärung)
+
+| # | Kapitel | Du verstehst danach | Grafiken |
+|---|---|---|---|
+| A1 | [Was eine CPU ist](de/erklaerung/a1-was-eine-cpu-ist.md) | die CPU als generischer Zustandsautomat; Befehle, Register, PC; den „Syntheseflow“ der Software | Blockschaltbild, **Animation Holen-Dekodieren-Ausführen** |
+| A2 | [Wie Software die Hardware erreicht](de/erklaerung/a2-wie-software-die-hardware-erreicht.md) | Adresskarte, Memory-mapped I/O, deine Registerbank aus Sicht der Software, Device Tree | Adresskarte, Store-Pfad (Software ↔ VHDL) |
+| A3 | [Interrupts](de/erklaerung/a3-interrupts.md) | vom `irq`-Pin deines IPs über den GIC bis zum Handler des Treibers | Interrupt-Pfad, **Timing-Diagramm-Animation** |
+| A4 | [Privilegstufen und Exceptions](de/erklaerung/a4-privilegstufen-und-exceptions.md) | EL0–EL3, den Exception-Mechanismus, Systemaufrufe und Hypercalls | Exception Levels, **Animation des Trap-Pfads** |
+| A5 | [Virtueller Speicher und die MMU](de/erklaerung/a5-virtueller-speicher-und-mmu.md) | Seiten, Seitentabellen, TLB und die **zweistufige Übersetzung**, den Kern von Xens Isolation | ein- und zweistufige Übersetzung |
+| A6 | [Was ein Betriebssystem tut](de/erklaerung/a6-was-ein-betriebssystem-tut.md) | Kernel, Treiber, Prozesse, Root-Dateisystem; die Bootkette | Software-Stack, Bootkette (Lab vs. Versal) |
+
+### Tutorials
+
+| # | Tutorial | Ergebnis |
+|---|---|---|
+| T1 | [Dein erster Boot](de/tutorials/t1-erster-boot.md) | ein Bare-Metal-Programm gibt Text über einen einzigen Store-Befehl aus; du bootest Xen + dom0 und findest, was der Hypervisor verbirgt |
+
+### Als Nächstes
+
+- **Teil B · Xen** (Erklärung): was ein Hypervisor auf Arm tut · die Bootkette mit
+  ImageBuilder · Device Trees unter Xen · dom0, domU, dom0less · PV-Treiber, Xenstore,
+  Event Channels, Grant Tables · das Build-System des Labs · QEMU vs. echtes Versal.
+- **Tutorials 2–4**: einen Gast starten und stoppen · dom0less-Boot · deine erste Änderung.
+- **How-to-Anleitungen** und **Referenzseiten**.
+
+Alle externen Quellen sind mit ihrer jeweiligen Prüfmethode in
+[de/quellen.md](de/quellen.md) aufgeführt.
+
+## Glossar in IP-Core-Sprache
+
+| Begriff | Bedeutung | Am nächsten in deiner Welt |
+|---|---|---|
+| **CPU-Kern** | führt Befehle aus dem Speicher nacheinander aus | eine FSM, deren nächste Aktion aus einem RAM kommt |
+| **Befehl** (Instruction) | ein 32-Bit-Wort, das eine Operation kodiert | ein Kommandowort, das dein IP dekodiert |
+| **Register** (CPU) | winziger Speicher im Kern (`x0`–`x30`) | ein Multiport-Registersatz |
+| **Programmzähler (PC)** | Adresse des nächsten Befehls | ein Lesezeiger in das Befehls-RAM |
+| **Adresskarte** (Address Map) | welcher Adressbereich zu welchem Speicher oder Gerät gehört | der Adressdecoder, eine Ebene über deinem Registerdecoder |
+| **MMIO** | ein Gerät mit gewöhnlichen Loads und Stores steuern | Software, die deine Registerbank beschreibt |
+| **Device Tree** | eine Textbeschreibung der Geräte des Boards, die Software beim Booten liest | eine maschinenlesbare Adress-/IRQ-Karte deines Blockdesigns |
+| **Treiber** | der Kernel-Code, der eine Geräteart kennt | die Softwarehälfte deines IPs |
+| **Interrupt** | eine Leitung, die die CPU zwingt, einen Handler auszuführen | der `irq`-Ausgang deines IPs, bis in die Software verfolgt |
+| **GIC** | Arms Interrupt-Controller | ein großer, konfigurierbarer Interrupt-Sammel-IP |
+| **Exception** | der Hardwaresprung der CPU zu einem Handler (Interrupt, Fault, Systemaufruf) | eine feste „Zustand sichern und springen“-FSM im Kern |
+| **Exception Level (EL0–EL3)** | die Privilegstufe der CPU | ein „privilegiert“-Bit (wie AXI `AxPROT[0]`), mit vier Werten |
+| **MMU** | übersetzt virtuelle in physikalische Adressen, Seite für Seite | eine Lookup-Tabelle im RAM, mit einem CAM (dem TLB) als Cache |
+| **Stage 2** | die zweite Übersetzung, gesteuert vom Hypervisor | ein Adressfilter, den der Gast weder sieht noch umgehen kann |
+| **Kernel** | der Kern des Betriebssystems, in EL1 | — |
+| **User Space** | Programme in EL0 | — |
+| **Bootloader** (U-Boot) | lädt das nächste Programm ins RAM und startet es | der PLM, der dein PDI lädt, eine Ebene höher |
+| **Cross-Compiler** | läuft auf x86, erzeugt Arm-Code | Vivado auf deinem PC, das einen FPGA-Bitstream erzeugt |
+| **Image** (`Image`, `xen`) | ein Binärabbild, bereit zum Laden ins RAM und Ausführen | ein Bitstream |
+| **QEMU** | ein Programm, das ein ganzes Board emuliert | eine Testbench mit Verhaltensmodellen |
+| **Hypervisor** (Xen) | Software in EL2, die mehrere Betriebssysteme nebeneinander betreibt | — |
+| **Domain** (dom0, domU) | eine virtuelle Maschine unter Xen | — |
+
+## Wie das Material entsteht
+
+- **Grafiken** sind draw.io-SVGs mit eingebettetem Diagramm. Öffne eine beliebige
+  `*.drawio.svg` in draw.io, um sie zu bearbeiten. Sie werden in beiden Sprachen von
+  [`tools/diagrams.py`](tools/diagrams.py) erzeugt (benötigt draw.io Desktop).
+- **Animationen** (`anim-*.svg`) sind reine SVGs mit SMIL-Animation. Sie laufen in jedem
+  Browser, in der Markdown-Vorschau von VS Code und auf GitHub. Erzeugt von
+  [`tools/animations.py`](tools/animations.py).
+- **Konsolenausgaben** in den Kapiteln sind echte Ausgaben dieses Labs, aufgezeichnet am
+  08.12.2026.
+- Das **Bare-Metal-Beispiel** liegt in [`examples/bare-metal-uart/`](examples/bare-metal-uart/).

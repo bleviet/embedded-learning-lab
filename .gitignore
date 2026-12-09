@@ -1,0 +1,8 @@
+# everything generated: downloads, sources, builds, images, logs
+/work/
+# machine-local overrides of config/lab.env
+/config/local.env
+# Python
+/tui/.venv/
+__pycache__/
+*.pyc

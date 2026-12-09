@@ -1,0 +1,55 @@
+#!/bin/sh
+# =============================================================================
+#  dom0 early boot. On a distro this is spread over systemd/OpenRC units and
+#  Xen's "xencommons"; here it is spelled out so you can see what dom0 needs.
+# =============================================================================
+say() { printf '\033[1;35m[dom0 init]\033[0m %s\n' "$*"; }
+
+say "mounting pseudo filesystems"
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys  || mount -t sysfs sysfs /sys
+mountpoint -q /dev  || mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /dev/shm
+mount -o remount,rw /
+mount -t tmpfs -o mode=755 tmpfs /run
+mount -t tmpfs tmpfs /tmp
+mkdir -p /run/xen /run/lock /var/log/xen/console /var/lib/xen /var/lib/xenstored   # /var/lock -> /run/lock (xl console needs it)
+hostname -F /etc/hostname
+ip link set lo up
+
+# --- Xen: the three things a dom0 must do before `xl` works ------------------
+# 1. xenfs exposes the hypervisor interface (/proc/xen/privcmd, capabilities)
+say "mounting xenfs on /proc/xen"
+mount -t xenfs xenfs /proc/xen
+if grep -q control_d /proc/xen/capabilities 2>/dev/null; then
+    # 2. xenstored: the key/value database shared by all domains
+    say "starting xenstored"
+    /usr/sbin/xenstored --pid-file /run/xenstored.pid
+    # 3. register dom0 itself in xenstore (name, domid 0, ...)
+    say "registering dom0 in xenstore (xen-init-dom0)"
+    /usr/lib/xen/bin/xen-init-dom0
+    # xenconsoled multiplexes the PV consoles of the guests (xl console)
+    say "starting xenconsoled"
+    /usr/sbin/xenconsoled --pid-file=/run/xenconsoled.pid
+    # dom0less guests booted with "xen,enhanced" wait for xenstore: introduce
+    # them now, so they get PV devices and show up by name in `xl list`
+    if xl list 2>/dev/null | awk 'NR > 2 {f=1} END {exit !f}'; then
+        say "introducing dom0less domains to xenstore (init-dom0less)"
+        /usr/lib/xen/bin/init-dom0less
+    fi
+else
+    say "WARNING: not running as Xen dom0 (no control_d capability)"
+fi
+
+# --- networking: bridge the uplink so domUs (vif=['bridge=xenbr0']) share it --
+if ip link show eth0 >/dev/null 2>&1; then
+    say "creating bridge xenbr0 <- eth0, DHCP in background"
+    ip link add xenbr0 type bridge
+    ip link set eth0 master xenbr0
+    ip link set eth0 up
+    ip link set xenbr0 up
+    udhcpc -i xenbr0 -b -q >/dev/null 2>&1
+fi
+say "done — dom0 is ready"

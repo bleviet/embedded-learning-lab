@@ -1,0 +1,15 @@
+
+  ── embedded-learning-lab · dom0 ───────────────────────────────────────────
+   xl info | head -20                hypervisor facts (version, cpus, sched)
+   xl list                           running domains
+   xl dmesg | less                   hypervisor boot log
+   xl create -c /etc/xen/domu1.cfg   start a guest + attach to its console
+       Ctrl-]  leaves a guest console,  xl console domu1  re-attaches
+   xl shutdown domu1 / xl destroy domu1     ask nicely / pull the plug
+   dtc -I fs /proc/device-tree | less       device tree Xen gave dom0
+   poweroff                          stop dom0 (and the emulated board)
+
+   QEMU: Ctrl-T x quit · Ctrl-T c monitor
+   Xen console: Ctrl-A three times cycles input Xen → dom0 → domUs
+  ──────────────────────────────────────────────────────────────────────────
+
