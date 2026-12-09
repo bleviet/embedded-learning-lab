@@ -503,8 +503,9 @@ word). An IP core with its own data path (and DMA) is better when the data strea
 from elsewhere at high rate, because then the CPU doesn't have to touch every word.
 </details>
 
-**Next:** Tutorial C3 (coming): a complete VHDL RISC-V microcontroller (NEORV32), with
-interrupts and exceptions, compared with chapters A3 and A4.
+**Next:** [Tutorial C3](c3-neorv32.md): a complete VHDL RISC-V microcontroller
+(NEORV32), with exceptions and interrupts, compared with chapters A3 and A4. There,
+`popc` raises an exception instead of failing silently.
 
 ## References
 

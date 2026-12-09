@@ -514,8 +514,9 @@ Daten mit hoher Rate von woanders hereinströmen, weil die CPU dann nicht jedes 
 anfassen muss.
 </details>
 
-**Als Nächstes:** Tutorial C3 (kommt): ein vollständiger RISC-V-Mikrocontroller in VHDL
-(NEORV32), mit Interrupts und Exceptions, im Vergleich mit den Kapiteln A3 und A4.
+**Als Nächstes:** [Tutorial C3](c3-neorv32.md): ein vollständiger RISC-V-Mikrocontroller
+in VHDL (NEORV32), mit Exceptions und Interrupts, im Vergleich mit den Kapiteln A3 und A4.
+Dort löst `popc` eine Exception aus, statt still falsch zu rechnen.
 
 ## Quellen
 

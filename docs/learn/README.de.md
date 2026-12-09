@@ -49,6 +49,7 @@ Am besten nach A1.
 |---|---|---|---|
 | C1 | [C-Code auf einer CPU in VHDL ausführen](de/tutorials/c1-eine-cpu-in-vhdl.md) | ein C-Programm, übersetzt mit einem normalen RISC-V-GCC, läuft auf **arves** (RV32I in VHDL) in GHDL; du verfolgst es Takt für Takt in einem Trace und einer Waveform und stößt an die Grenzen der CPU | Datenpfad des Kerns, der Weg von C zu `firmware.hex` |
 | C2 | [Einer CPU einen eigenen Befehl hinzufügen](de/tutorials/c2-ein-eigener-befehl.md) | du entwirfst `popc` im Opcode-Bereich custom-0, rufst ihn mit `.insn` aus C auf (ohne GCC-Änderung), setzt ihn im VHDL um und zählst Bits 14-mal schneller; dann vergleichst du ihn mit dem Standardbefehl `cpop` | der Vertrag zwischen Hardware und Software, Befehlskodierungen |
+| C3 | [Ein echter RISC-V-Mikrocontroller in VHDL: NEORV32](de/tutorials/c3-neorv32.md) | **NEORV32** in deiner eigenen Testbench: UART-Ausgabe, CPI aus seinen Zählern, `popc` aus C2 als Illegal-Instruction-Exception, im Trap-Handler emuliert, ein Timer-Interrupt bis zum Interrupt-Sturm, dann `popc` in seiner Custom Functions Unit (71-mal schneller als die Emulation) | das SoC in der Testbench, der Trap-Pfad mit Taktnummern |
 
 ### Als Nächstes
 
@@ -56,7 +57,6 @@ Am besten nach A1.
   ImageBuilder · Device Trees unter Xen · dom0, domU, dom0less · PV-Treiber, Xenstore,
   Event Channels, Grant Tables · das Build-System des Labs · QEMU vs. echtes Versal.
 - **Tutorials 2–4**: einen Gast starten und stoppen · dom0less-Boot · deine erste Änderung.
-- **Tutorial C3**: NEORV32, ein vollständiger RISC-V-Mikrocontroller in VHDL, mit Interrupts und Exceptions.
 - **How-to-Anleitungen** und **Referenzseiten**.
 
 Alle externen Quellen sind mit ihrer jeweiligen Prüfmethode in

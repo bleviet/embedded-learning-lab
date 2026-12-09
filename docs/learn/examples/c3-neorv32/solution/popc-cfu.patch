@@ -1,0 +1,36 @@
+--- a/rtl/core/neorv32_cpu_alu_cfu.vhd
++++ b/rtl/core/neorv32_cpu_alu_cfu.vhd
+@@ -65,6 +65,7 @@
+   constant xtea_dec_v0_c : std_ulogic_vector(2 downto 0) := "010";
+   constant xtea_dec_v1_c : std_ulogic_vector(2 downto 0) := "011";
+   constant xtea_init_c   : std_ulogic_vector(2 downto 0) := "100";
++  constant popc_c        : std_ulogic_vector(2 downto 0) := "101"; -- lab C3: population count
+ 
+   -- instruction decoder --
+   signal start  : std_ulogic; -- start valid CFU instruction
+@@ -162,7 +163,8 @@
+ 
+   -- Function Result Select -----------------------------------------------------------------
+   -- -------------------------------------------------------------------------------------------
+-  result_select: process(itype, funct3, imm12, xtea, key_mem)
++  result_select: process(itype, funct3, imm12, xtea, key_mem, rs1_i)
++    variable ones : natural range 0 to 32;
+   begin -- no need for a register stage here; the CFU output is registered inside the ALU module anyway
+     if (itype = '0') then -- R-type instructions; function select via "funct3"
+     -- ----------------------------------------------------------------------
+@@ -173,6 +175,15 @@
+         when xtea_init_c => -- xtea initialization
+           result_o <= (others => '0'); -- just output zero
+           valid_o  <= '1'; -- pure-combinatorial, so we are done "immediately"
++        when popc_c => -- lab C3: popc rd, rs1 = number of 1-bits in rs1
++          ones := 0;
++          for i in 0 to 31 loop
++            if rs1_i(i) = '1' then
++              ones := ones + 1;
++            end if;
++          end loop;
++          result_o <= std_ulogic_vector(to_unsigned(ones, 32));
++          valid_o  <= '1'; -- pure-combinatorial, done in the same cycle
+         when others => -- all unspecified operations
+           result_o <= (others => '0'); -- no logic implemented
+           valid_o  <= '0'; -- this will cause an illegal instruction exception

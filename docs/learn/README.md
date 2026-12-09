@@ -48,6 +48,7 @@ Needs GHDL, a RISC-V GCC and GTKWave, not the Xen lab. Best after A1.
 |---|---|---|---|
 | C1 | [Run C code on a CPU written in VHDL](en/tutorials/c1-a-cpu-in-vhdl.md) | a C program, compiled with an ordinary RISC-V GCC, runs on **arves** (RV32I in VHDL) in GHDL; you follow it cycle by cycle in a trace and a waveform, and hit the CPU's limits | data path of the core, the flow from C to `firmware.hex` |
 | C2 | [Add your own instruction to a CPU](en/tutorials/c2-a-custom-instruction.md) | you design `popc` in the custom-0 opcode space, call it from C with `.insn` (no GCC change), implement it in the VHDL and count bits 14× faster; then compare it with the standard `cpop` | the hardware/software contract, instruction encodings |
+| C3 | [A real RISC-V microcontroller in VHDL: NEORV32](en/tutorials/c3-neorv32.md) | **NEORV32** in your own testbench: UART output, CPI from its counters, C2's `popc` as an illegal-instruction exception emulated in a trap handler, a timer interrupt up to an interrupt storm, then `popc` in its Custom Functions Unit (71× faster than emulation) | the SoC in the testbench, the trap path with cycle numbers |
 
 ### Coming next
 
@@ -55,7 +56,6 @@ Needs GHDL, a RISC-V GCC and GTKWave, not the Xen lab. Best after A1.
   ImageBuilder · device trees under Xen · dom0, domU, dom0less · PV drivers, xenstore,
   event channels, grant tables · the lab's build system · QEMU vs. real Versal.
 - **Tutorials 2–4**: start and stop a guest · dom0less boot · make your first change.
-- **Tutorial C3**: NEORV32, a complete VHDL RISC-V microcontroller, with interrupts and exceptions.
 - **How-to guides** and **reference** pages.
 
 All external sources are listed, with how each was checked, in

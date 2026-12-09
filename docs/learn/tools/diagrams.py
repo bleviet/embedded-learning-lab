@@ -822,6 +822,109 @@ def c2_contract(d: Diagram):
 
 
 # =====================================================================================
+# C3 — NEORV32
+# =====================================================================================
+@diagram
+def c3_soc(d: Diagram):
+    d.box("Lab C3: the NEORV32 processor in tb_c3.vhdl",
+          "Labor C3: der NEORV32-Prozessor in tb_c3.vhdl", 20, 10, 1180, 36, TITLE)
+    d.box("Software (NEORV32 framework)", "Software (NEORV32-Framework)", 20, 60, 300, 450, GROUP)
+    c = d.box("<b>fw/hello.c · trap.c · timer.c</b><br>+ lab.h", "<b>fw/hello.c · trap.c · timer.c</b><br>+ lab.h",
+              40, 100, 260, 50, SW)
+    g = d.box("<b>riscv64-unknown-elf-gcc</b><br>rv32i_zicsr_zifencei, -O1<br>+ crt0, linker script, drivers<br>"
+              "<font style='font-size:11px'>(sw/common/common.mk)</font>",
+              "<b>riscv64-unknown-elf-gcc</b><br>rv32i_zicsr_zifencei, -O1<br>+ crt0, Linker-Skript, Treiber<br>"
+              "<font style='font-size:11px'>(sw/common/common.mk)</font>",
+              40, 180, 260, 90, SW)
+    ig = d.box("<b>image_gen</b><br>main.elf → VHDL package", "<b>image_gen</b><br>main.elf → VHDL-Package",
+               40, 300, 260, 50, SW)
+    im = d.box("<b>neorv32_imem_image.vhd</b><br>the program as a VHDL constant", "<b>neorv32_imem_image.vhd</b><br>das Programm als VHDL-Konstante",
+               40, 380, 260, 60, FW)
+    d.edge(c, g)
+    d.edge(g, ig)
+    d.edge(ig, im)
+
+    d.box("tb_c3.vhdl (testbench)", "tb_c3.vhdl (Testbench)", 360, 60, 840, 450, GROUP)
+    d.box("neorv32_top, configured by generics", "neorv32_top, per Generics konfiguriert",
+          380, 95, 650, 310, GROUP + "fillColor=#ffffff;")
+    cpu = d.box("<b>CPU</b> (RV32I + Zicsr + Zicntr)<br>multi-cycle control unit<br>"
+                "<font style='font-size:11px'>dispatch → execute → mem / alu_wait / branch</font><br>"
+                "CSRs: mcause, mepc, mtval, mtvec, mie, mstatus",
+                "<b>CPU</b> (RV32I + Zicsr + Zicntr)<br>Mehrtakt-Steuerwerk<br>"
+                "<font style='font-size:11px'>dispatch → execute → mem / alu_wait / branch</font><br>"
+                "CSRs: mcause, mepc, mtval, mtvec, mie, mstatus",
+                400, 135, 300, 110, CPU)
+    cfu = d.box("<b>CFU</b> (custom-0/1), optional<br>gets rs1, rs2, instruction word<br>returns result + valid<br><i>you add popc</i>",
+                "<b>CFU</b> (custom-0/1), optional<br>bekommt rs1, rs2, Befehlswort<br>liefert Ergebnis + valid<br><i>du ergänzt popc</i>",
+                780, 135, 230, 110, CPU + "dashed=1;")
+    d.edge(cpu, cfu, style=EDGE + "startArrow=block;startFill=1;")
+    bus = d.box("bus", "Bus", 400, 275, 610, 28, SW + "fontSize=11;")
+    d.edge(cpu, bus, style=EDGE + "exitX=0.4;exitY=1;entryX=0.2;entryY=0;")
+    per = [("<b>IMEM</b> (ROM)<br>0x00000000", "<b>IMEM</b> (ROM)<br>0x00000000", MEM),
+           ("<b>DMEM</b> (RAM)<br>0x80000000", "<b>DMEM</b> (RAM)<br>0x80000000", MEM),
+           ("<b>CLINT</b><br>mtime, mtimecmp", "<b>CLINT</b><br>mtime, mtimecmp", PER),
+           ("<b>UART0</b><br>sim mode", "<b>UART0</b><br>Sim-Modus", PER),
+           ("<b>GPIO</b><br>output port", "<b>GPIO</b><br>Ausgangsport", PER)]
+    pid = []
+    for i, (en, de, st) in enumerate(per):
+        pid.append(d.box(en, de, 400 + i * 125, 335, 110, 55, st))
+        d.edge(bus, pid[-1], style=EDGE + "startArrow=block;startFill=1;exitX=%.3f;exitY=1;" % ((55 + i * 125) / 610))
+    imem, dmem, clint, uart, gpio = pid
+    d.edge(im, imem, "initial contents", "Anfangsinhalt", ORTHO + "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
+    d.edge(clint, cpu, "", "", ORTHO + FLOW + "exitX=0.8;exitY=0;entryX=1;entryY=0.8;strokeColor=#b85450;dashed=1;",
+           points=((738, 223),))
+    d.box("<font color='#b85450'><b>mti</b><br>timer<br>interrupt</font>", "<font color='#b85450'><b>mti</b><br>Timer-<br>Interrupt</font>",
+          742, 190, 60, 50, TEXT + "fontSize=11;")
+    con = d.box("simulator console:<br><font face='Courier New'>Hello from<br>NEORV32!</font>",
+                "Simulator-Konsole:<br><font face='Courier New'>Hello from<br>NEORV32!</font>",
+                760, 425, 120, 75, NOTE)
+    chk = d.box("check process:<br>bit 31 = done<br>bits 30..0 = result<br>→ PASS / FAIL",
+                "Prüfprozess:<br>Bit 31 = fertig<br>Bits 30..0 = Ergebnis<br>→ PASS / FAIL",
+                900, 425, 140, 75, NOTE)
+    d.edge(uart, con)
+    d.edge(gpio, chk)
+
+
+@diagram
+def c3_trap_path(d: Diagram):
+    d.box("One popc word, two CPUs: measured in the instruction trace (clock cycles)",
+          "Ein popc-Wort, zwei CPUs: gemessen im Befehls-Trace (Taktzyklen)", 20, 10, 1180, 36, TITLE)
+    d.box("NEORV32 without popc in the CFU: illegal instruction, emulated in software (about 1390 cycles)",
+          "NEORV32 ohne popc in der CFU: illegaler Befehl, in Software emuliert (etwa 1390 Takte)",
+          20, 60, 1180, 250, GROUP)
+    s = [
+        ("<b>22181</b> lw a5,0(a1)<br>loads 0x2B1F4D63", "<b>22181</b> lw a5,0(a1)<br>lädt 0x2B1F4D63", CPU),
+        ("<b>custom0</b> 0x0007D78B<br>ALU waits for a co-processor:<br>nobody answers", "<b>custom0</b> 0x0007D78B<br>ALU wartet auf einen Koprozessor:<br>niemand antwortet", RED),
+        ("<b>22697</b> watchdog after 512 cycles:<br>illegal instruction<br>mcause=2, mepc=0x34C,<br>mtval=0x0007D78B", "<b>22697</b> Watchdog nach 512 Takten:<br>illegaler Befehl<br>mcause=2, mepc=0x34C,<br>mtval=0x0007D78B", RED),
+        ("<b>22707</b> pc ← mtvec<br>RTE saves 31 registers,<br>calls your handler", "<b>22707</b> pc ← mtvec<br>RTE sichert 31 Register,<br>ruft deinen Handler", FW),
+        ("<b>handler</b> decodes mtval,<br>counts bits of rs1 in software,<br>writes the saved rd;<br>RTE: mepc += 4, restores registers", "<b>Handler</b> dekodiert mtval,<br>zählt die Bits von rs1 in Software,<br>schreibt das gesicherte rd;<br>RTE: mepc += 4, stellt Register her", FW),
+        ("<b>23566</b> mret → pc ← mepc<br><b>23571</b> add s0,s0,a5<br>a5 = 0x11 (17)", "<b>23566</b> mret → pc ← mepc<br><b>23571</b> add s0,s0,a5<br>a5 = 0x11 (17)", CPU),
+    ]
+    ids = []
+    for i, (en, de, st) in enumerate(s):
+        ids.append(d.box(en, de, 40 + i * 193, 100, 175, 125, st + "fontSize=12;"))
+    for a, b in zip(ids, ids[1:]):
+        d.edge(a, b, style=EDGE + FLOW)
+    d.box("199 instructions in the trap handler (RTE + yours, up to mret) per popc; 64 popc → 86854 cycles for the counting loop (plain software loop: 14072)",
+          "199 Befehle im Trap-Handler (RTE + deiner, bis mret) pro popc; 64 popc → 86854 Takte für die Zählschleife (reine Software-Schleife: 14072)",
+          40, 240, 1140, 40, TEXT + "fontSize=13;align=center;")
+
+    d.box("NEORV32 with popc in the CFU (your VHDL change)", "NEORV32 mit popc in der CFU (deine VHDL-Änderung)",
+          20, 330, 1180, 190, GROUP)
+    t = [
+        ("<b>lw</b> a5,0(a1)", "<b>lw</b> a5,0(a1)", CPU),
+        ("<b>custom0</b> 0x0007D78B<br>CFU: funct3 = 101 → popc,<br>valid = 1 in the same cycle", "<b>custom0</b> 0x0007D78B<br>CFU: funct3 = 101 → popc,<br>valid = 1 im selben Takt", MEM),
+        ("<b>add</b> s0,s0,a5<br>a5 = 0x11 (17)", "<b>add</b> s0,s0,a5<br>a5 = 0x11 (17)", CPU),
+    ]
+    tid = [d.box(en, de, 40 + i * 300, 380, 230, 80, st + "fontSize=12;") for i, (en, de, st) in enumerate(t)]
+    for a, b in zip(tid, tid[1:]):
+        d.edge(a, b, style=EDGE + FLOW)
+    d.box("no trap · 0 handler instructions<br>64 popc → <b>1222 cycles</b> for the counting loop (19 per word)",
+          "keine Ausnahme · 0 Handler-Befehle<br>64 popc → <b>1222 Takte</b> für die Zählschleife (19 pro Wort)",
+          940, 380, 240, 80, NOTE)
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]

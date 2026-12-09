@@ -8,7 +8,7 @@ TUI     := $(UV) run --quiet --project tui xenlab-tui
 STAGES  ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 clean distclean
+.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 lab-c3 clean distclean
 
 help: ## list targets
 	@printf '\n  \033[1;35membedded-learning-lab\033[0m — Xen hypervisor lab on QEMU\n\n'
@@ -47,6 +47,8 @@ lab-c1: ## learning lab C1: run C code on a RISC-V CPU written in VHDL (GHDL)
 	@$(MAKE) --no-print-directory -C docs/learn/examples/c1-arves run
 lab-c2: ## learning lab C2: a custom instruction (HW=0 software, default; HW=1 after your VHDL change)
 	@$(MAKE) --no-print-directory -C docs/learn/examples/c2-custom-instruction run HW=$(if $(HW),$(HW),0)
+lab-c3: ## learning lab C3: NEORV32 in GHDL (PROG=fw/hello.c, fw/trap.c or fw/timer.c; CFU=1)
+	@$(MAKE) --no-print-directory -C docs/learn/examples/c3-neorv32 run $(if $(PROG),PROG=$(PROG)) $(if $(CFU),CFU=$(CFU))
 
 clean: ## remove build trees and outputs (keeps downloads, sources, logs)
 	rm -rf work/build work/out

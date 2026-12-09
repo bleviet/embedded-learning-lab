@@ -63,6 +63,7 @@ make test           # unattended boot of both scenarios (pexpect), fully logged
 | `make test` | boot smoke test of both scenarios |
 | `make lab-c1` | learning lab C1: a C program on a RISC-V CPU written in VHDL, simulated in GHDL ([tutorial](docs/learn/en/tutorials/c1-a-cpu-in-vhdl.md)) |
 | `make lab-c2` | learning lab C2: add your own instruction to that CPU ([tutorial](docs/learn/en/tutorials/c2-a-custom-instruction.md)) |
+| `make lab-c3` | learning lab C3: NEORV32, a complete RISC-V microcontroller in VHDL: exceptions, interrupts, custom instructions ([tutorial](docs/learn/en/tutorials/c3-neorv32.md)) |
 | `make clean` / `distclean` | remove build output / everything generated |
 
 ## Folder structure

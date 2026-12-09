@@ -1,0 +1,20 @@
+$ version 1.1
+# Signals for "make wave" (lab C3). Paths follow the NEORV32 hierarchy:
+# tb_c3 -> dut (neorv32_top) -> core_complex_gen -> core_complex_inst -> cpu_inst -> ...
+/tb_c3/clk
+/tb_c3/gpio_out
+# CLINT: the 64-bit cycle counter mtime (low word) and the timer interrupt line
+/tb_c3/dut/mtime_lo
+/tb_c3/dut/mti
+# CPU control unit: the execution state machine (exec.state, exec.pc, exec.ir)
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/exec
+# interrupts pending / about to be taken, entering and leaving a trap
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/irq_pnd
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/irq_fire
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/env_enter
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/env_exit
+# trap: return address and cause
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/epc
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/ecause
+# co-processor watchdog: an operation nobody answers ends as an illegal instruction
+/tb_c3/dut/core_complex_gen/core_complex_inst/cpu_inst/cpu_control_inst/monitor_cnt
