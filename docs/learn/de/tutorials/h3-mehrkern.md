@@ -611,9 +611,8 @@ Zähler seine eigene Zeile, zum Beispiel eine Struktur aus Zähler und Füllung 
 an 64 ausgerichtet.
 </details>
 
-**Weiter:** zurück zum [Lernpfad](../../README.de.md), oder lies
-[H0](../erklaerung/h0-wie-wir-hierher-kamen.md) §11 noch einmal: der Hypervisor, das
-nächste Konzept in der Kette.
+**Weiter:** [H4 · Der Hypervisor](h4-der-hypervisor.md): zwei Gäste auf einer CPU, und
+was jeder Exit kostet.
 
 ## Quellen
 

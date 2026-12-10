@@ -146,6 +146,24 @@ If a link stops working, the document title and number are enough to find it aga
 | Hennessy & Patterson, 6th ed., Morgan Kaufmann 2017, ch. 5 "Multiprocessors and Thread-Level Parallelism" | <https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1> | fetched (publisher page); chapter content via course slides |
 | Versal: APU dual Cortex-A72 with 1 MB L2; RPU dual Cortex-R5F, split or lock-step; RPU can snoop APU caches through the coherent interconnect, the APU cannot snoop the RPU caches | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/Components-Available-in-Versal-Devices>; AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/On-Chip-Memory> | fetched |
 
+### H4 · The hypervisor (checked on 2026-12-10)
+
+| Claim in H4 | Source | Check |
+|---|---|---|
+| All cycle counts, exits, results; the split of a null hypercall (in / monitor / out); the monitor's line count | the lab itself, `docs/learn/examples/h4-hypervisor` | run on 2026-12-10 |
+| NEORV32: `RISCV_ISA_U`, PMP with 0..16 regions, TOR and NAPOT modes; `mcounteren` constrains user-mode counter access; mtval = instruction on illegal instruction, = address on load/store access faults; no hypervisor mode | <https://stnolting.github.io/neorv32/> (#_smpmp_isa_extension, CSR list) | fetched (sentences confirmed) |
+| RISC-V: `cycle` read with `mcounteren.CY` clear → illegal-instruction exception; mtval contents; "If no PMP entry matches an S-mode or U-mode memory operation, but at least one PMP entry is implemented, the operation fails"; TOR matching; interrupts for higher-privilege modes always globally enabled | <https://docs.riscv.org/reference/isa/v20260120/priv/machine.html> | fetched |
+| RISC-V H extension, version 1.0: HS, VS, VU modes, VS-stage and G-stage translation; ratified with privileged release 20211203 | <https://docs.riscv.org/reference/isa/v20260120/priv/hypervisor.html>, <https://docs.riscv.org/reference/isa/v20260120/priv/priv-preface.html> | fetched |
+| Popek & Goldberg, CACM, July 1974, p. 412 ff.: efficiency, resource control, equivalence; sensitive ⊆ privileged | <https://dl.acm.org/doi/10.1145/361011.361073> (403 to robots); quoted in <https://blog.acolyer.org/2016/02/19/formal-requirements-for-virtualizable-third-generation-architectures/> | secondary source |
+| Robin & Irvine, USENIX Security 2000: "seventeen instructions violate Requirement 3" on the Pentium | <https://www.usenix.org/legacy/events/sec00/full_papers/robin/robin_html/index.html> | fetched |
+| Barham et al., SOSP 2003: paravirtualization, hypercalls, asynchronous I/O rings, events; Linux port 2995 lines | <https://www.cl.cam.ac.uk/research/srg/netos/papers/2003-xensosp.pdf> | fetched |
+| Adams & Agesen, ASPLOS 2006: x86 not classically virtualizable; VMware used binary translation | <https://pdos.csail.mit.edu/6.1810/2019/readings/adams06vmware.pdf> | fetched |
+| Intel VT-x systems available 14 Nov 2005 | <https://www.intel.com/pressroom/archive/releases/2005/20051114comp.htm> | fetched |
+| Arm: ESR_EL2 data-abort syndrome (ISV, SAS, SRT for single-register loads/stores without writeback; WnR); CNTVCT_EL0 = physical count − CNTVOFF_EL2 | Arm register descriptions (mirror) <https://df.lth.se/~getz/ARM/SysReg/AArch64-esr_el2.html>, <https://df.lth.se/~getz/ARM/SysReg/AArch64-cntvct_el0.html>; canonical: Arm DDI0601, Arm 102142 | mirror fetched (Arm's site renders by JavaScript) |
+| Xen on Arm: hypercalls by `hvc` (tag 0xEA1, number in x16); vGIC distributor as MMIO handler; PV block rings with grant references and event channels; dom0less | <https://xenbits.xen.org/docs/unstable/hypercall/arm/include,public,arch-arm.h.html>, `xen/arch/arm/vgic-v2.c`, <https://xenbits.xen.org/docs/unstable/hypercall/arm/include,public,io,blkif.h.html>, <https://xenbits.xen.org/docs/unstable/features/dom0less.html> | fetched |
+| Xen schedulers: credit2 `--ratelimit_us`; `null` scheduler runs each unit on its own pCPU, no time slices, extra units wait | <https://xenbits.xen.org/docs/unstable/man/xl.1.html>, <https://github.com/xen-project/xen/blob/master/xen/common/sched/null.c> | fetched |
+| Versal: A72, GIC-500 and SMMU with virtualization extensions; SMMU isolates guests | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/Virtualization-with-Hypervisor>; AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/System-Memory-Management-Unit> | fetched |
+
 ## Part C · Building a CPU (checked on 2026-12-09)
 
 | Reference | Used in | Check |

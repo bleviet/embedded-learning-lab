@@ -308,6 +308,7 @@ A Versal device contains most of the chain:
 | bare metal, RTOS, priorities | §7, §8 above | [H2](../tutorials/h2-baremetal-rtos.md): one job as super-loop, with interrupts and with FreeRTOS, measured in cycles |
 | cache, locality, coherency | §6 above | [H1](../tutorials/h1-cache.md): a data cache in front of a slow memory, and stale data next to a DMA device |
 | multicore, atomics, coherency between cores | §10 above | [H3](../tutorials/h3-multicore.md): two NEORV32 cores, a shared counter, and a value handed from one core to the other |
+| hypervisor, trap-and-emulate, paravirtualization | §11 above | [H4](../tutorials/h4-hypervisor.md): a hypervisor of 300 lines on NEORV32, two guests, and what each exit costs |
 
 ## Check your understanding
 

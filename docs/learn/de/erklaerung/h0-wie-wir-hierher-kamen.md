@@ -319,6 +319,7 @@ Ein Versal-Baustein enthält den größten Teil der Kette:
 | Bare Metal, RTOS, Prioritäten | §7, §8 oben | [H2](../tutorials/h2-bare-metal-und-rtos.md): eine Aufgabe als Super-Loop, mit Interrupts und mit FreeRTOS, in Takten gemessen |
 | Cache, Lokalität, Kohärenz | §6 oben | [H1](../tutorials/h1-der-cache.md): ein Datencache vor einem langsamen Speicher, und veraltete Daten neben einem DMA-Gerät |
 | Multicore, atomare Befehle, Kohärenz zwischen Kernen | §10 oben | [H3](../tutorials/h3-mehrkern.md): zwei NEORV32-Kerne, ein gemeinsamer Zähler und ein Wert, den ein Kern dem anderen übergibt |
+| Hypervisor, Trap-and-Emulate, Paravirtualisierung | §11 oben | [H4](../tutorials/h4-der-hypervisor.md): ein Hypervisor aus 300 Zeilen auf NEORV32, zwei Gäste, und was jeder Exit kostet |
 
 ## Prüfe dein Verständnis
 

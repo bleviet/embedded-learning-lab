@@ -1440,6 +1440,145 @@ def h3_false_sharing(d: Diagram):
 
 
 # =====================================================================================
+# H4 — the hypervisor
+# =====================================================================================
+@diagram
+def h4_lab_setup(d: Diagram):
+    d.box("Lab H4: a monitor in machine mode, two guests in user mode, PMP in between",
+          "Labor H4: ein Monitor im Machine-Mode, zwei Gäste im User-Mode, PMP dazwischen",
+          20, 10, 1180, 36, TITLE)
+    # privilege levels on the left
+    d.box("<b>user mode (U)</b>", "<b>User-Mode (U)</b>", 20, 70, 160, 30, TEXT + "fontSize=13;")
+    ga = d.box("<b>guest A</b><br>its own registers (saved in its struct vm),<br>its stack in its page",
+               "<b>Gast A</b><br>eigene Register (gesichert in seiner struct vm),<br>sein Stack in seiner Seite",
+               20, 105, 270, 80, CPU)
+    gb = d.box("<b>guest B</b><br>the same, in its own page",
+               "<b>Gast B</b><br>dasselbe, in seiner eigenen Seite",
+               310, 105, 220, 80, CPU)
+    d.box("<b>machine mode (M)</b>", "<b>Machine-Mode (M)</b>", 20, 300, 200, 30, TEXT + "fontSize=13;")
+    mon = d.box("<b>monitor</b> (fw/monitor.c, fw/entry.S)<br>save guest → <b>hv_trap()</b> → restore a guest, mret<br>"
+                "hypercalls · UART emulation · virtual time · time slices · PMP switch",
+                "<b>Monitor</b> (fw/monitor.c, fw/entry.S)<br>Gast sichern → <b>hv_trap()</b> → einen Gast wiederherstellen, mret<br>"
+                "Hypercalls · UART-Emulation · virtuelle Zeit · Zeitscheiben · PMP-Wechsel",
+                20, 335, 510, 80, XEN)
+    exits = [("ecall<br><b>hypercall</b>", "ecall<br><b>Hypercall</b>", 25),
+             ("load/store fault<br><b>device or attack</b>", "Lade-/Speicherfehler<br><b>Gerät oder Angriff</b>", 145),
+             ("illegal instruction<br><b>csrr cycle</b>", "illegaler Befehl<br><b>csrr cycle</b>", 265),
+             ("timer interrupt<br><b>slice over</b>", "Timer-Interrupt<br><b>Scheibe vorbei</b>", 385)]
+    for en, de, x in exits:
+        d.box(en, de, x, 210, 112, 50, RED + "fontSize=11;")
+        d.line(x + 56, 187, x + 56, 208, "", "", "endArrow=none;html=1;strokeWidth=2;dashed=1;strokeColor=#b85450;")
+        d.line(x + 56, 262, x + 56, 333, "", "", EDGE + FLOW + "strokeColor=#b85450;")
+    d.box("<b>red: exits</b>, the only ways from a guest into the monitor",
+          "<b>rot: Exits</b>, die einzigen Wege von einem Gast in den Monitor",
+          20, 420, 510, 22, TEXT + "fontSize=11;")
+    d.line(515, 333, 515, 187, "", "", EDGE + "strokeColor=#9673a6;")
+    d.box("<font color='#9673a6'><b>mret</b></font>", "<font color='#9673a6'><b>mret</b></font>", 520, 240, 50, 20, TEXT + "fontSize=11;")
+
+    # memory map on the right
+    d.box("memory map, and what PMP lets <b>user mode</b> do", "Speicherkarte, und was PMP dem <b>User-Mode</b> erlaubt",
+          600, 60, 600, 30, TEXT + "fontSize=13;")
+    rows = [("0x0000_0000", "<b>IMEM</b> 32 KiB: monitor and guest code", "<b>IMEM</b> 32 KiB: Code von Monitor und Gästen", "read, execute (PMP region 0)", "lesen, ausführen (PMP-Region 0)", MEM),
+            ("0x8000_0000", "<b>DMEM</b> 16 KiB: the monitor's data, struct vm, stacks", "<b>DMEM</b> 16 KiB: Daten des Monitors, struct vm, Stacks", "nothing", "nichts", RED),
+            ("0x8000_4000", "<b>guest A's page</b> 8 KiB", "<b>Seite von Gast A</b> 8 KiB", "read, write while A runs (regions 1-2)", "lesen, schreiben, solange A läuft (Regionen 1-2)", CPU),
+            ("0x8000_6000", "<b>guest B's page</b> 8 KiB", "<b>Seite von Gast B</b> 8 KiB", "read, write while B runs (regions 1-2)", "lesen, schreiben, solange B läuft (Regionen 1-2)", CPU),
+            ("0xFFE0_0000", "<b>IO</b>: UART0, GPIO, CLINT", "<b>IO</b>: UART0, GPIO, CLINT", "nothing", "nichts", RED)]
+    y = 100
+    for addr, en, de, pen, pde, st in rows:
+        d.box(addr, addr, 600, y, 100, 50, TEXT + "fontSize=11;verticalAlign=middle;fontFamily=monospace;")
+        d.box(en, de, 700, y, 270, 50, st + "fontSize=12;rounded=0;")
+        d.box(pen, pde, 980, y, 220, 50, TEXT + "fontSize=12;verticalAlign=middle;")
+        y += 60
+    d.box("On every switch from A to B the monitor rewrites PMP regions 1-2: the guest's view of memory changes with the guest. "
+          "Machine mode is not restricted by these regions.",
+          "Bei jedem Wechsel von A zu B schreibt der Monitor die PMP-Regionen 1-2 neu: Die Sicht des Gasts auf den Speicher wechselt mit dem Gast. "
+          "Der Machine-Mode ist durch diese Regionen nicht eingeschränkt.",
+          600, 405, 600, 45, TEXT + "fontSize=12;")
+    d.box("testbench: GPIO bit 31 = done, 30..0 = result, PASS if result = EXPECT",
+          "Testbench: GPIO-Bit 31 = fertig, 30..0 = Ergebnis, PASS, wenn Ergebnis = EXPECT",
+          20, 442, 510, 24, TEXT + "fontSize=11;")
+
+
+@diagram
+def h4_exit_cost(d: Diagram):
+    d.box("What an exit costs: one null hypercall, and one character printed four ways (measured, clock cycles)",
+          "Was ein Exit kostet: ein leerer Hypercall, und ein Zeichen auf vier Arten ausgegeben (gemessen, Taktzyklen)",
+          20, 10, 1180, 36, TITLE)
+    S = 1.2   # pixels per cycle
+    x0 = 40
+    parts = [(350, "<b>in</b>: trap, save 31 registers,<br>monitor stack, read the cause<br><b>350</b>",
+              "<b>rein</b>: Trap, 31 Register sichern,<br>Monitor-Stack, Ursache lesen<br><b>350</b>", FW),
+             (74, "<b>work</b><br><b>74</b>", "<b>Arbeit</b><br><b>74</b>", MEM),
+             (235, "<b>out</b>: restore 31 registers,<br>mret<br><b>235</b>",
+              "<b>raus</b>: 31 Register<br>wiederherstellen, mret<br><b>235</b>", FW)]
+    x = x0
+    prev = None
+    for c, en, de, st in parts:
+        b = d.box(en, de, x, 70, c * S, 70, st + "fontSize=11;rounded=0;")
+        x += c * S
+    d.box("one null hypercall from guest A: 659 cycles, 89 % of them the world switch itself",
+          "ein leerer Hypercall von Gast A: 659 Takte, 89 % davon der Weltwechsel selbst",
+          x0, 145, 800, 24, TEXT + "fontSize=12;")
+
+    d.box("one character for a guest, cycles per character", "ein Zeichen für einen Gast, Takte pro Zeichen",
+          x0, 200, 700, 24, TEXT + "fontSize=13;fontStyle=1;")
+    bars = [("native: the monitor writes the UART", "nativ: der Monitor schreibt den UART", 67, MEM),
+            ("emulated: the guest's driver, 2 exits (lw CTRL, sw DATA)", "emuliert: der Treiber des Gasts, 2 Exits (lw CTRL, sw DATA)", 1528, RED),
+            ("paravirtual: one hypercall per character", "paravirtuell: ein Hypercall pro Zeichen", 820, PER),
+            ("paravirtual, batched: one hypercall per line", "paravirtuell, gebündelt: ein Hypercall pro Zeile", 224, CPU)]
+    y = 235
+    S2 = 0.55
+    for en, de, c, st in bars:
+        d.box(en, de, x0, y, 360, 40, TEXT + "fontSize=12;verticalAlign=middle;")
+        d.box(f"<b>{c}</b>", f"<b>{c}</b>", x0 + 370, y + 5, max(c * S2, 40), 30, st + "fontSize=12;rounded=0;align=left;spacingLeft=6;")
+        y += 50
+    d.box("Trap-and-emulate runs the guest unchanged and pays per register access. Paravirtualization changes the guest so "
+          "that it asks the hypervisor directly, and batching makes each exit carry more work.",
+          "Trap-and-Emulate lässt den Gast unverändert und zahlt pro Registerzugriff. Paravirtualisierung ändert den Gast, "
+          "damit er den Hypervisor direkt fragt, und Bündeln lässt jeden Exit mehr Arbeit tragen.",
+          x0, 440, 1140, 40, TEXT + "fontSize=12;")
+
+
+@diagram
+def h4_xen_map(d: Diagram):
+    d.box("The lab's monitor and Xen on Arm: the same jobs, with more help from the hardware",
+          "Der Monitor des Labors und Xen auf Arm: dieselben Aufgaben, mit mehr Hilfe von der Hardware",
+          20, 10, 1180, 36, TITLE)
+    d.box("Lab H4 on NEORV32 (RISC-V, no H extension)", "Labor H4 auf NEORV32 (RISC-V, ohne H-Erweiterung)",
+          220, 56, 440, 30, BAND + "fillColor=#e1d5e7;")
+    d.box("Xen on the Versal APU (Armv8-A)", "Xen auf der Versal-APU (Armv8-A)", 680, 56, 500, 30, BAND + "fillColor=#dae8fc;")
+    rows = [("privilege", "Privileg",
+             "monitor in M-mode, guests in U-mode", "Monitor im M-Mode, Gäste im U-Mode",
+             "Xen at EL2, guest kernels at EL1, their programs at EL0", "Xen in EL2, Gast-Kernel in EL1, ihre Programme in EL0"),
+            ("memory", "Speicher",
+             "PMP: one region per guest, rewritten on every switch", "PMP: eine Region pro Gast, bei jedem Wechsel neu geschrieben",
+             "stage-2 translation: a table per guest (IPA → PA), switched with VTTBR_EL2", "Stage-2-Übersetzung: eine Tabelle pro Gast (IPA → PA), umgeschaltet mit VTTBR_EL2"),
+            ("hypercall", "Hypercall",
+             "ecall, number in a7", "ecall, Nummer in a7",
+             "hvc, number in x16 (A4)", "hvc, Nummer in x16 (A4)"),
+            ("device", "Gerät",
+             "access fault; the monitor decodes lw/sw itself", "Zugriffsfehler; der Monitor dekodiert lw/sw selbst",
+             "stage-2 data abort; ESR_EL2 already names register and size (vGIC, vUART); or PV drivers", "Stage-2-Data-Abort; ESR_EL2 nennt Register und Größe schon (vGIC, vUART); oder PV-Treiber"),
+            ("time", "Zeit",
+             "csrr cycle traps; the monitor answers", "csrr cycle trappt; der Monitor antwortet",
+             "virtual counter = physical count − CNTVOFF_EL2: no trap", "virtueller Zähler = physischer Zähler − CNTVOFF_EL2: kein Trap"),
+            ("CPU", "CPU",
+             "timer interrupt, round-robin between two guests", "Timer-Interrupt, Round-Robin zwischen zwei Gästen",
+             "Xen's scheduler: vCPUs on physical cores (credit2, null, …)", "Xen-Scheduler: vCPUs auf physischen Kernen (credit2, null, …)")]
+    y = 96
+    for k_en, k_de, l_en, l_de, x_en, x_de in rows:
+        d.box(k_en, k_de, 20, y, 190, 56, TEXT + "fontSize=13;fontStyle=1;verticalAlign=middle;")
+        d.box(l_en, l_de, 220, y, 440, 56, XEN + "fontSize=12;")
+        d.box(x_en, x_de, 680, y, 500, 56, CPU + "fontSize=12;")
+        y += 66
+    d.box("Both columns are trap-and-emulate at heart. Hardware support (EL2, stage 2, syndrome registers, a virtual counter) "
+          "makes the exits fewer and cheaper; it does not make them free.",
+          "Beide Spalten sind im Kern Trap-and-Emulate. Hardware-Unterstützung (EL2, Stage 2, Syndrom-Register, ein virtueller Zähler) "
+          "macht die Exits seltener und billiger, aber nicht kostenlos.",
+          20, y + 4, 1160, 40, TEXT + "fontSize=12;")
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]

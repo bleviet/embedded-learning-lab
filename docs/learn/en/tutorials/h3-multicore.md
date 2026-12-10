@@ -580,9 +580,8 @@ takes the line away from the other cores: false sharing (step 4). Give each coun
 own line, for example a struct with the counter and padding to 64 bytes, aligned to 64.
 </details>
 
-**Next:** back to the [learning path](../../README.md), or re-read
-[H0](../explanation/h0-how-we-got-here.md) §11: the hypervisor, the next concept in the
-chain.
+**Next:** [H4 · The hypervisor](h4-hypervisor.md): two guests on one CPU, and what each
+exit costs.
 
 ## References
 
