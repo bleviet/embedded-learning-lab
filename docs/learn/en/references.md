@@ -129,6 +129,23 @@ If a link stops working, the document title and number are enough to find it aga
 | Mars Pathfinder 1997: resets from priority inversion, fixed by enabling priority inheritance | Jones <https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html>; Reeves <https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html> | fetched |
 | AMD: FreeRTOS BSP in Vitis for APU and RPU, standalone libraries; not supported on Versal Prime/AI Edge Gen 2 | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/FreeRTOS-Software-Stack-for-Versal-Devices> | fetched |
 
+### H3 · Multicore (checked on 2026-12-10)
+
+| Claim in H3 | Source | Check |
+|---|---|---|
+| All speedups, cycle counts, counter values and results; `counter++` as `lw`/`addi`/`sw`, the `lr.w.aqrl`/`sc.w.rl` loop; dirty blocks written back in index order; the dual-core register stage (`cc_reg_en_c`) | the lab itself, `docs/learn/examples/h3-multicore`; `make dis`; `rtl/core/neorv32_cache.vhd` and `neorv32_top.vhd` at v1.13.9 | run on 2026-12-10; source read |
+| NEORV32: SMP dual-core via `DUAL_CORE_EN`; "no cache snooping"; "For a full synchronization, use fence rw,rw."; round-robin arbiter for both core complexes; atomics bypass the D-cache (a modified line is written back and invalidated first); `fence w` / `fence r` / `fence rw` behaviour | <https://stnolting.github.io/neorv32/> (Dual-Core Configuration, Memory Coherence, Data Cache) | fetched (sentences confirmed) |
+| Core 1 sleeps in crt0; `neorv32_smp_launch` writes the launch configuration into core 1's CLINT `MTIMECMP` and triggers its software interrupt | <https://stnolting.github.io/neorv32/#_dual_core_boot> | fetched |
+| RISC-V: A extension = Zaamo + Zalrsc; `FENCE` orders I, O, R, W; RVWMO memory model | <https://docs.riscv.org/reference/isa/v20260120/unpriv/a-st-ext.html>, <https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html#fence> | fetched |
+| Amdahl 1967, AFIPS SJCC, Vol. 30, pp. 483–485; the paper argues in words, the formula came later | <https://doi.org/10.1145/1465482.1465560>; IEEE SSCS News reprint <https://ieeexplore.ieee.org/document/4785615> | records fetched; "no formula" from secondary sources |
+| Armv8-A is weakly ordered; DMB, LDAR/STLR order accesses | Arm, *Learn the architecture: Memory Systems, Ordering, and Barriers* <https://documentation-service.arm.com/static/62a304f231ea212bb662321d> | fetched (PDF) |
+| Linux `smp_store_release()`, `smp_load_acquire()`; `____cacheline_aligned_in_smp` | <https://www.kernel.org/doc/Documentation/memory-barriers.txt>, <https://github.com/torvalds/linux/blob/master/include/linux/cache.h> | fetched |
+| C11 `atomic_store_explicit` / `atomic_load_explicit` with release / acquire | <https://en.cppreference.com/w/c/atomic/atomic_store> | fetched |
+| GCC `__sync` builtins are legacy (use `__atomic` in new code); `__sync_bool_compare_and_swap` becomes an `lr`/`sc` loop with the A extension | <https://gcc.gnu.org/onlinedocs/gcc/_005f_005fsync-Builtins.html>; the lab's disassembly | fetched; compiled |
+| Papamarcos & Patel, ISCA 1984, pp. 348–354: the "Illinois" protocol, now known as MESI | <https://www.csl.cornell.edu/courses/ece5750/papamarcos.isca84.pdf> | fetched (scan) |
+| Hennessy & Patterson, 6th ed., Morgan Kaufmann 2017, ch. 5 "Multiprocessors and Thread-Level Parallelism" | <https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1> | fetched (publisher page); chapter content via course slides |
+| Versal: APU dual Cortex-A72 with 1 MB L2; RPU dual Cortex-R5F, split or lock-step; RPU can snoop APU caches through the coherent interconnect, the APU cannot snoop the RPU caches | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/Components-Available-in-Versal-Devices>; AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/On-Chip-Memory> | fetched |
+
 ## Part C · Building a CPU (checked on 2026-12-09)
 
 | Reference | Used in | Check |

@@ -132,6 +132,23 @@ wiederzufinden.
 | Mars Pathfinder 1997: Resets durch Prioritätsinversion, behoben durch Einschalten der Prioritätsvererbung | Jones <https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html>; Reeves <https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html> | abgerufen |
 | AMD: FreeRTOS-BSP in Vitis für APU und RPU, Standalone-Bibliotheken; nicht unterstützt auf Versal Prime/AI Edge Gen 2 | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/FreeRTOS-Software-Stack-for-Versal-Devices> | abgerufen |
 
+### H3 · Mehrkern (geprüft am 2026-12-10)
+
+| Aussage in H3 | Quelle | Prüfung |
+|---|---|---|
+| Alle Speedups, Taktzahlen, Zählerwerte und Ergebnisse; `counter++` als `lw`/`addi`/`sw`, die Schleife `lr.w.aqrl`/`sc.w.rl`; dirty Blöcke in Index-Reihenfolge zurückgeschrieben; die Registerstufe im Zweikern-Build (`cc_reg_en_c`) | das Lab selbst, `docs/learn/examples/h3-multicore`; `make dis`; `rtl/core/neorv32_cache.vhd` und `neorv32_top.vhd` in v1.13.9 | am 2026-12-10 ausgeführt; Quelltext gelesen |
+| NEORV32: SMP-Zweikern über `DUAL_CORE_EN`; „no cache snooping“; „For a full synchronization, use fence rw,rw.“; Round-Robin-Arbiter für beide Kernkomplexe; atomare Befehle umgehen den D-Cache (eine geänderte Zeile wird vorher zurückgeschrieben und invalidiert); Verhalten von `fence w` / `fence r` / `fence rw` | <https://stnolting.github.io/neorv32/> (Dual-Core Configuration, Memory Coherence, Data Cache) | abgerufen (Sätze bestätigt) |
+| Kern 1 schläft in crt0; `neorv32_smp_launch` schreibt die Startkonfiguration in das CLINT-`MTIMECMP` von Kern 1 und löst seinen Software-Interrupt aus | <https://stnolting.github.io/neorv32/#_dual_core_boot> | abgerufen |
+| RISC-V: A-Erweiterung = Zaamo + Zalrsc; `FENCE` ordnet I, O, R, W; Speichermodell RVWMO | <https://docs.riscv.org/reference/isa/v20260120/unpriv/a-st-ext.html>, <https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html#fence> | abgerufen |
+| Amdahl 1967, AFIPS SJCC, Bd. 30, S. 483–485; der Artikel argumentiert in Worten, die Formel kam später | <https://doi.org/10.1145/1465482.1465560>; Nachdruck in IEEE SSCS News <https://ieeexplore.ieee.org/document/4785615> | Einträge abgerufen; „keine Formel“ aus Sekundärquellen |
+| Armv8-A ist schwach geordnet; DMB, LDAR/STLR ordnen Zugriffe | Arm, *Learn the architecture: Memory Systems, Ordering, and Barriers* <https://documentation-service.arm.com/static/62a304f231ea212bb662321d> | abgerufen (PDF) |
+| Linux `smp_store_release()`, `smp_load_acquire()`; `____cacheline_aligned_in_smp` | <https://www.kernel.org/doc/Documentation/memory-barriers.txt>, <https://github.com/torvalds/linux/blob/master/include/linux/cache.h> | abgerufen |
+| C11 `atomic_store_explicit` / `atomic_load_explicit` mit Release / Acquire | <https://en.cppreference.com/w/c/atomic/atomic_store> | abgerufen |
+| GCC-`__sync`-Builtins sind veraltet (in neuem Code `__atomic`); `__sync_bool_compare_and_swap` wird mit der A-Erweiterung zu einer `lr`/`sc`-Schleife | <https://gcc.gnu.org/onlinedocs/gcc/_005f_005fsync-Builtins.html>; die Disassembly des Labs | abgerufen; übersetzt |
+| Papamarcos & Patel, ISCA 1984, S. 348–354: das „Illinois“-Protokoll, heute als MESI bekannt | <https://www.csl.cornell.edu/courses/ece5750/papamarcos.isca84.pdf> | abgerufen (Scan) |
+| Hennessy & Patterson, 6. Aufl., Morgan Kaufmann 2017, Kap. 5 „Multiprocessors and Thread-Level Parallelism“ | <https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1> | abgerufen (Verlagsseite); Kapitelinhalt über Vorlesungsfolien |
+| Versal: APU mit zwei Cortex-A72 und 1 MB L2; RPU mit zwei Cortex-R5F, getrennt oder im Lock-Step; die RPU kann über den kohärenten Interconnect die APU-Caches snoopen, die APU nicht die RPU-Caches | UG1304 <https://docs.amd.com/r/en-US/ug1304-versal-acap-ssdg/Components-Available-in-Versal-Devices>; AM011 <https://docs.amd.com/r/en-US/am011-versal-acap-trm/On-Chip-Memory> | abgerufen |
+
 ## Teil C · Eine CPU bauen (geprüft am 2026-12-09)
 
 | Quelle | Verwendet in | Prüfung |

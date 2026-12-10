@@ -318,10 +318,7 @@ Ein Versal-Baustein enthält den größten Teil der Kette:
 | Soft-Cores, eigene Befehle | | [C2](../tutorials/c2-ein-eigener-befehl.md), [C3](../tutorials/c3-neorv32.md), Schritt 6 |
 | Bare Metal, RTOS, Prioritäten | §7, §8 oben | [H2](../tutorials/h2-bare-metal-und-rtos.md): eine Aufgabe als Super-Loop, mit Interrupts und mit FreeRTOS, in Takten gemessen |
 | Cache, Lokalität, Kohärenz | §6 oben | [H1](../tutorials/h1-der-cache.md): ein Datencache vor einem langsamen Speicher, und veraltete Daten neben einem DMA-Gerät |
-
-Multicore, das Konzept ohne eigenes Kapitel oder Lab, bekommt in diesem Teil ein eigenes
-Kapitel, so wie der Cache in H1 und Bare Metal vs. RTOS in H2, mit einem Experiment, das
-du auf NEORV32 in GHDL ausführen kannst.
+| Multicore, atomare Befehle, Kohärenz zwischen Kernen | §10 oben | [H3](../tutorials/h3-mehrkern.md): zwei NEORV32-Kerne, ein gemeinsamer Zähler und ein Wert, den ein Kern dem anderen übergibt |
 
 ## Prüfe dein Verständnis
 

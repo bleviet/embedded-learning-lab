@@ -465,9 +465,8 @@ Wechselkosten des RTOS. Mit B über A würden die 2 ms Arbeit von B den Task A l
 blockieren, als seine Periode dauert.
 </details>
 
-**Weiter:** zurück zum [Lernpfad](../../README.de.md), oder lies
-[H0](../erklaerung/h0-wie-wir-hierher-kamen.md) §8–§10 noch einmal: Multicore ist das
-nächste Kapitel.
+**Weiter:** [H3 · Mehrkern](h3-mehrkern.md): ein zweiter Kern, und worauf sich die
+beiden einigen müssen.
 
 ## Quellen
 

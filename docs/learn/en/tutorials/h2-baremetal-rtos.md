@@ -444,8 +444,8 @@ their deadlines, provided the 200 µs and 2 ms already include the RTOS's switch
 costs. With B above A, B's 2 ms of work would block A for longer than A's period.
 </details>
 
-**Next:** back to the [learning path](../../README.md), or re-read
-[H0](../explanation/h0-how-we-got-here.md) §8–§10: multicore is the next chapter.
+**Next:** [H3 · Multicore](h3-multicore.md): a second core, and what the two have to
+agree on.
 
 ## References
 

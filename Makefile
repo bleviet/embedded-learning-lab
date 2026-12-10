@@ -8,7 +8,7 @@ TUI     := $(UV) run --quiet --project tui xenlab-tui
 STAGES  ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 lab-c3 lab-h1 lab-h2 clean distclean
+.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 lab-c3 lab-h1 lab-h2 lab-h3 clean distclean
 
 help: ## list targets
 	@printf '\n  \033[1;35membedded-learning-lab\033[0m — Xen hypervisor lab on QEMU\n\n'
@@ -53,6 +53,9 @@ lab-h1: ## learning lab H1: the data cache on NEORV32 (PROG=fw/sum.c, fw/stride.
 	@$(MAKE) --no-print-directory -C docs/learn/examples/h1-cache run $(if $(PROG),PROG=$(PROG))
 lab-h2: ## learning lab H2: bare metal vs. RTOS on NEORV32 (PROG=fw/superloop.c, fw/irq.c, fw/defer.c or fw/rtos.c)
 	@$(MAKE) --no-print-directory -C docs/learn/examples/h2-baremetal-rtos run $(if $(PROG),PROG=$(PROG))
+
+lab-h3: ## learning lab H3: two cores on NEORV32 (PROG=fw/speedup.c, fw/race.c, fw/flag.c or fw/share.c; CACHES=1)
+	@$(MAKE) --no-print-directory -C docs/learn/examples/h3-multicore run $(if $(PROG),PROG=$(PROG)) $(if $(CACHES),CACHES=$(CACHES))
 
 clean: ## remove build trees and outputs (keeps downloads, sources, logs)
 	rm -rf work/build work/out

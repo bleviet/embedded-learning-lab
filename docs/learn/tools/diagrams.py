@@ -1293,6 +1293,153 @@ def h2_rtos_path(d: Diagram):
 
 
 # =====================================================================================
+# H3 — multicore
+# =====================================================================================
+@diagram
+def h3_lab_setup(d: Diagram):
+    d.box("Lab H3: NEORV32 with two cores (DUAL_CORE_EN), one bus, one memory (tb_h3.vhdl)",
+          "Labor H3: NEORV32 mit zwei Kernen (DUAL_CORE_EN), ein Bus, ein Speicher (tb_h3.vhdl)", 20, 10, 1180, 36, TITLE)
+    d.box("neorv32_top", "neorv32_top", 20, 60, 900, 480, GROUP + "fillColor=#ffffff;")
+    cores = []
+    for i, x in enumerate((50, 500)):
+        c = d.box(f"<b>core {i}</b> (RV32IMAC)<br>own registers, own mcycle<br>"
+                  + ("starts at reset, runs main()" if i == 0 else "sleeps until core 0<br>calls neorv32_smp_launch()"),
+                  f"<b>Kern {i}</b> (RV32IMAC)<br>eigene Register, eigenes mcycle<br>"
+                  + ("startet beim Reset, führt main() aus" if i == 0 else "schläft, bis Kern 0<br>neorv32_smp_launch() aufruft"),
+                  x, 100, 370, 80, CPU)
+        ic = d.box("<b>I-cache</b><br>32 × 32 B", "<b>I-Cache</b><br>32 × 32 B", x, 220, 170, 60, MEM + "dashed=1;")
+        dc = d.box("<b>D-cache</b><br>32 × 32 B, write-back", "<b>D-Cache</b><br>32 × 32 B, Write-back",
+                   x + 200, 220, 170, 60, MEM + "dashed=1;")
+        d.edge(c, ic, "", "", EDGE + "exitX=0.23;exitY=1;startArrow=block;startFill=1;")
+        d.edge(c, dc, "", "", EDGE + "exitX=0.77;exitY=1;startArrow=block;startFill=1;")
+        cores.append((c, ic, dc))
+    # no snooping between the two data caches
+    d.line(420, 250, 500, 250, "", "", "endArrow=none;html=1;dashed=1;strokeWidth=2;strokeColor=#b85450;")
+    d.box("<font color='#b85450'><b>✗</b> no snooping</font>", "<font color='#b85450'><b>✗</b> kein Snooping</font>",
+          400, 255, 120, 22, TEXT + "fontSize=11;align=center;")
+    arb = d.box("<b>bus arbiter</b>, round-robin: one access at a time", "<b>Bus-Arbiter</b>, Round-Robin: ein Zugriff nach dem anderen",
+                50, 330, 820, 40, SW + "fontSize=13;")
+    for c, ic, dc in cores:
+        d.edge(ic, arb, "", "", EDGE + FLOW + "startArrow=block;startFill=1;")
+        d.edge(dc, arb, "", "", EDGE + FLOW + "startArrow=block;startFill=1;")
+    im = d.box("<b>IMEM</b> 32 KiB<br>0x0000_0000: the program", "<b>IMEM</b> 32 KiB<br>0x0000_0000: das Programm", 50, 420, 250, 60, MEM)
+    dm = d.box("<b>DMEM</b> 16 KiB<br>0x8000_0000: data, both stacks", "<b>DMEM</b> 16 KiB<br>0x8000_0000: Daten, beide Stacks", 335, 420, 250, 60, MEM)
+    io = d.box("<b>IO</b>: GPIO, UART0,<br>CLINT (wakes core 1)", "<b>IO</b>: GPIO, UART0,<br>CLINT (weckt Kern 1)", 620, 420, 250, 60, PER)
+    for t in (im, dm, io):
+        d.edge(arb, t, "", "", EDGE + "startArrow=block;startFill=1;")
+    d.box("CACHES=1 adds the dashed caches. CACHES=0: every fetch, load and store goes straight to the arbiter.",
+          "CACHES=1 fügt die gestrichelten Caches hinzu. CACHES=0: jeder Fetch, jedes Laden und Speichern geht direkt zum Arbiter.",
+          50, 495, 840, 30, TEXT + "fontSize=12;")
+
+    d.box("testbench", "Testbench", 950, 380, 250, 160, GROUP)
+    d.box("<b>check process</b><br>GPIO out 31 = done,<br>30..0 = result<br>PASS if result = EXPECT",
+          "<b>Prüfprozess</b><br>GPIO out 31 = fertig,<br>30..0 = Ergebnis<br>PASS, wenn Ergebnis = EXPECT",
+          970, 420, 210, 90, NOTE)
+    d.box("Atomics (amoadd, amoswap, lr/sc) go past the D-cache to memory: a dirty copy of that block is written back "
+          "and dropped first.",
+          "Atomare Befehle (amoadd, amoswap, lr/sc) gehen am D-Cache vorbei zum Speicher: eine dirty Kopie dieses Blocks wird "
+          "vorher zurückgeschrieben und verworfen.",
+          950, 70, 250, 120, NOTE)
+    d.box("fence rw,rw: write back every dirty block, then drop every block of this core's D-cache.",
+          "fence rw,rw: jeden dirty Block zurückschreiben, dann jeden Block im D-Cache dieses Kerns verwerfen.",
+          950, 210, 250, 100, NOTE)
+
+
+@diagram
+def h3_message_passing(d: Diagram):
+    d.box("Core 0 writes data = 42, then flag = 1. Where are the values when core 1 looks? (CACHES=1)",
+          "Kern 0 schreibt data = 42, dann flag = 1. Wo stehen die Werte, wenn Kern 1 nachsieht? (CACHES=1)",
+          20, 10, 1180, 36, TITLE)
+    cols = [("core 0's D-cache", "D-Cache von Kern 0", 240, 200), ("memory (DMEM)", "Speicher (DMEM)", 540, 200),
+            ("core 1's D-cache", "D-Cache von Kern 1", 840, 230)]
+    for en, de, x, w in cols:
+        d.box(en, de, x, 56, w, 24, TEXT + "fontStyle=1;align=center;")
+    d.box("core 1 reads", "Kern 1 liest", 1090, 56, 110, 24, TEXT + "fontStyle=1;align=center;")
+    OLD = RED + "fontSize=12;"
+    NEW = MEM + "fontSize=12;"
+    NONE = SW + "fontSize=12;dashed=1;fontColor=#999999;"
+    rows = [
+        ("<b>MODE 0</b><br>no fences", "<b>MODE 0</b><br>keine Fences",
+         ("data = 42, flag = 1<br>(dirty: still only here)", "data = 42, flag = 1<br>(dirty: nur hier)", NEW),
+         ("data = 0, flag = 0", "data = 0, flag = 0", OLD),
+         ("flag = 0<br>(old copy, never re-read)", "flag = 0<br>(alte Kopie, nie neu gelesen)", OLD),
+         "9999<br>never sees the flag", "9999<br>sieht das Flag nie", OLD, ()),
+        ("<b>MODE 1</b><br>fence w,w on core 0", "<b>MODE 1</b><br>fence w,w auf Kern 0",
+         ("clean", "clean", NONE),
+         ("data = 42, flag = 1", "data = 42, flag = 1", NEW),
+         ("flag = 0<br>(old copy, never re-read)", "flag = 0<br>(alte Kopie, nie neu gelesen)", OLD),
+         "9999<br>never sees the flag", "9999<br>sieht das Flag nie", OLD, ("wb",)),
+        ("<b>MODE 2</b><br>fence w,w on core 0,<br>fence r,r on core 1", "<b>MODE 2</b><br>fence w,w auf Kern 0,<br>fence r,r auf Kern 1",
+         ("clean", "clean", NONE),
+         ("data = 42, flag = 1", "data = 42, flag = 1", NEW),
+         ("dropped on every loop:<br>flag, then data from memory", "bei jedem Durchlauf verworfen:<br>flag, dann data aus dem Speicher", NEW),
+         "42", "42", NEW, ("wb", "rd")),
+        ("<b>MODE 3</b><br>flag by amoswap / amoadd,<br>no fences", "<b>MODE 3</b><br>flag per amoswap / amoadd,<br>keine Fences",
+         ("data = 42<br>(dirty: still only here)", "data = 42<br>(dirty: nur hier)", NEW),
+         ("data = 0, <b>flag = 1</b>", "data = 0, <b>flag = 1</b>", OLD),
+         ("flag by amoadd: from memory<br>data: miss, from memory", "flag per amoadd: aus dem Speicher<br>data: Miss, aus dem Speicher", SW + "fontSize=12;"),
+         "0<br>flag seen, old data", "0<br>Flag gesehen, alte Daten", OLD, ("amo",)),
+    ]
+    y = 90
+    for en, de, c0, mem, c1, ren, rde, rst, arrows in rows:
+        d.box(en, de, 20, y, 220, 80, TEXT + "fontSize=12;verticalAlign=middle;")
+        b0 = d.box(c0[0], c0[1], 240, y + 10, 200, 60, c0[2])
+        bm = d.box(mem[0], mem[1], 540, y + 10, 200, 60, mem[2])
+        b1 = d.box(c1[0], c1[1], 840, y + 10, 230, 60, c1[2])
+        d.box(ren, rde, 1090, y + 10, 110, 60, rst)
+        if "wb" in arrows:
+            d.edge(b0, bm, "write-back", "zurückschreiben", EDGE + FLOW + "fontSize=11;")
+        if "rd" in arrows:
+            d.edge(bm, b1, "re-read", "neu lesen", EDGE + FLOW + "fontSize=11;")
+        if "amo" in arrows:
+            d.edge(b0, bm, "flag: amo", "flag: amo", EDGE + FLOW + "fontSize=11;dashed=1;")
+            d.edge(bm, b1, "", "", EDGE + FLOW + "fontSize=11;")
+        y += 100
+    d.box("Green: the new value. Red: an old value that a core is about to use. "
+          "Coherence needs both sides: the writer publishes (fence w,w = release), the reader drops its old copies (fence r,r = acquire).",
+          "Grün: der neue Wert. Rot: ein alter Wert, den ein Kern gleich benutzt. "
+          "Kohärenz braucht beide Seiten: der Schreiber veröffentlicht (fence w,w = Release), der Leser verwirft seine alten Kopien (fence r,r = Acquire).",
+          20, 495, 1180, 40, TEXT + "fontSize=12;")
+
+
+@diagram
+def h3_false_sharing(d: Diagram):
+    d.box("Two counters in one 32-byte block: a write-back carries the whole block",
+          "Zwei Zähler in einem 32-Byte-Block: ein Zurückschreiben trägt den ganzen Block",
+          20, 10, 1180, 36, TITLE)
+    lanes = [("core 0<br>(increments a)", "Kern 0<br>(erhöht a)", 90), ("memory<br>block 0x8000_0020", "Speicher<br>Block 0x8000_0020", 230),
+             ("core 1<br>(increments b)", "Kern 1<br>(erhöht b)", 370)]
+    for en, de, y in lanes:
+        d.box(en, de, 20, y, 150, 60, TEXT + "fontSize=13;fontStyle=1;verticalAlign=middle;")
+        d.line(180, y + 30, 1190, y + 30, "", "", "endArrow=none;html=1;strokeColor=#cccccc;strokeWidth=1;")
+    B = "rounded=0;whiteSpace=wrap;html=1;fontSize=12;"
+    m0 = d.box("a = 5 | b = 7", "a = 5 | b = 7", 190, 240, 130, 40, B + "fillColor=#d5e8d4;strokeColor=#82b366;")
+    r0 = d.box("① miss: copy<br>a = 5 | b = 7", "① Miss: Kopie<br>a = 5 | b = 7", 360, 95, 150, 50, B + "fillColor=#dae8fc;strokeColor=#6c8ebf;")
+    r1 = d.box("① miss: copy<br>a = 5 | b = 7", "① Miss: Kopie<br>a = 5 | b = 7", 360, 375, 150, 50, B + "fillColor=#dae8fc;strokeColor=#6c8ebf;")
+    d.edge(m0, r0, "", "", EDGE + FLOW + "exitX=1;exitY=0.3;entryX=0;entryY=0.5;")
+    d.edge(m0, r1, "", "", EDGE + FLOW + "exitX=1;exitY=0.7;entryX=0;entryY=0.5;")
+    w0 = d.box("② a++ in the cache<br><b>a = 6</b> | b = 7", "② a++ im Cache<br><b>a = 6</b> | b = 7", 560, 95, 150, 50, B + "fillColor=#ffe6cc;strokeColor=#d79b00;")
+    w1 = d.box("② b++ in the cache<br>a = 5 | <b>b = 8</b>", "② b++ im Cache<br>a = 5 | <b>b = 8</b>", 560, 375, 150, 50, B + "fillColor=#ffe6cc;strokeColor=#d79b00;")
+    d.edge(r0, w0)
+    d.edge(r1, w1)
+    m1 = d.box("③ fence: <b>a = 6</b> | b = 7", "③ fence: <b>a = 6</b> | b = 7", 760, 240, 170, 40, B + "fillColor=#d5e8d4;strokeColor=#82b366;")
+    m2 = d.box("④ fence: a = <b>5</b> | <b>b = 8</b>", "④ fence: a = <b>5</b> | <b>b = 8</b>", 990, 240, 190, 40, B + "fillColor=#f8cecc;strokeColor=#b85450;")
+    d.edge(w0, m1, "whole block", "ganzer Block", EDGE + FLOW + "exitX=1;exitY=0.5;entryX=0.5;entryY=0;", )
+    d.edge(w1, m2, "whole block, with the old a", "ganzer Block, mit dem alten a",
+           ORTHO + FLOW + "exitX=1;exitY=0.5;entryX=0.5;entryY=1;strokeColor=#b85450;", points=((1085, 400),))
+    d.edge(m1, m2, "", "", EDGE + "dashed=1;")
+    d.box("<b>a's increment is lost</b>, although core 1 never wrote a. Without coherence that is wrong data. "
+          "With coherent caches (Cortex-A72, x86) the result is right, but the block travels between the cores on every "
+          "write: <b>false sharing</b>, a slowdown. The fix is the same: put data that different cores write into "
+          "different blocks (PAD=1).",
+          "<b>Die Erhöhung von a geht verloren</b>, obwohl Kern 1 a nie geschrieben hat. Ohne Kohärenz sind das falsche Daten. "
+          "Mit kohärenten Caches (Cortex-A72, x86) stimmt das Ergebnis, aber der Block wandert bei jedem Schreiben zwischen den "
+          "Kernen: <b>False Sharing</b>, eine Bremse. Die Abhilfe ist dieselbe: Daten, die verschiedene Kerne schreiben, in "
+          "verschiedene Blöcke legen (PAD=1).",
+          20, 460, 1180, 60, TEXT + "fontSize=12;")
+
+
+# =====================================================================================
 def find_drawio() -> list[str]:
     if os.environ.get("DRAWIO"):
         return [os.environ["DRAWIO"]]
