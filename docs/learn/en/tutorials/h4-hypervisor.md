@@ -80,12 +80,12 @@ const struct guest_def lab_guests[] = {{"A", guest_a}, {"B", guest_b}};
 
 For each guest the monitor keeps a `struct vm` ([`fw/hv.h`](../../examples/h4-hypervisor/fw/hv.h)):
 the 32 registers and the pc, the guest's page, its state, counters. That struct is the
-guest's **virtual CPU**: while the guest isn't running, its registers live there. Starting
+guest's **virtual CPU**: while the guest isn't running, its registers are stored there. Starting
 a guest means filling in its pc, its stack pointer (the top of its page) and `a0` (its
 page), then jumping in with `mret`, as C3's trap handler did, but with `mstatus.MPP` set
 to user mode.
 
-The heart of the monitor is `entry.S`, the **world switch**. When a guest traps, the CPU
+The central part of the monitor is `entry.S`, the **world switch**. When a guest traps, the CPU
 jumps to `hv_trap_entry` in machine mode. `mscratch` holds the address of the running
 guest's `struct vm`:
 
@@ -151,11 +151,11 @@ tb_h4.vhdl:77:5:@12756905ns:(report note): PASS
 
 The guests' lines are interleaved, though each guest runs one straight loop: the monitor
 is switching between them. The table counts each guest's exits by kind; `cycles run` is
-the time each guest actually had the CPU.
+the time each guest had the CPU.
 
 The null hypercall is the number to remember: **659 cycles to do nothing**. 350 to get in
 (the trap, saving 31 registers, the monitor's stack, reading the cause), 74 for the
-monitor's actual work, 235 to get out (restoring 31 registers, `mret`). 89 % of an exit is
+monitor's own work, 235 to get out (restoring 31 registers, `mret`). 89 % of an exit is
 the world switch itself: 64 words moved between registers and memory, before and after a
 few instructions of real work.
 
@@ -186,7 +186,7 @@ The same work took 2 205 265 cycles instead of 1 275 681, 73 % longer. The guest
 </details>
 
 That's a real trade-off in every hypervisor and every OS: short slices make each guest
-respond sooner, long slices waste less on switching. Xen's schedulers have exactly such a
+respond sooner, long slices waste less on switching. Xen's schedulers have such a
 parameter (for credit2, `ratelimit_us`, the shortest time a vCPU runs before it can be
 preempted).
 
@@ -248,8 +248,8 @@ tb_h4.vhdl:77:5:@5776085ns:(report note): PASS
 ```
 
 6210279 is `0x5EC2E7`, A's secret. Without the memory protection, a "virtual machine" is
-just a program in a shared address space, and the hypervisor's bookkeeping protects
-nothing. The hardware check on every access is what makes the separation real.
+only a program in a shared address space, and the hypervisor's bookkeeping protects
+nothing. Only the hardware check on every access separates the guests.
 
 On Arm, Xen does the same with **stage-2 translation** ([A5](../explanation/a5-virtual-memory-and-the-mmu.md)):
 each guest has its own translation table from guest-physical to real addresses, and Xen
@@ -333,7 +333,7 @@ they put requests into a ring in shared memory and notify the other side through
 ## Step 4 · Whose time?
 
 [`fw/vtime.c`](../../examples/h4-hypervisor/fw/vtime.c): guest A times the same piece of
-work three times with the cycle counter (`csrr cycle`). Guest B just works. First guest A
+work three times with the cycle counter (`csrr cycle`). Guest B only computes. First guest A
 alone, as a baseline:
 
 ```bash
@@ -380,7 +380,7 @@ the guest) sees time pass in which it didn't run.
 A hypervisor can give each guest its own time. With `VTIME=1` the monitor clears the
 `mcounteren` bit that lets user mode read `cycle`, so each read traps as an illegal
 instruction. The monitor emulates the instruction and answers with the guest's
-**virtual time**: the cycles that guest has actually run (`emulate_csr()` in
+**virtual time**: the cycles that guest has run (`emulate_csr()` in
 `monitor.c`).
 
 ```bash
@@ -423,7 +423,7 @@ any exit.
 | timing work while another guest runs | 612 233 instead of 288 036 | sharing the CPU |
 | virtual time | 295 592, one exit per read | the hypervisor deciding what a guest's clock shows |
 
-Every row is the same move from H0: one more level of indirection solves a problem (a
+Every row follows the same pattern from H0: one more level of indirection solves a problem (a
 machine for each guest), and each indirection costs an exit. Hardware support for
 virtualization doesn't remove that structure. It makes exits rarer and cheaper.
 
@@ -468,7 +468,7 @@ virtualization doesn't remove that structure. It makes exits rarer and cheaper.
 ## Check your understanding
 
 <details>
-<summary>1. Why can't guest B simply change the PMP registers to give itself A's page?</summary>
+<summary>1. Why can't guest B change the PMP registers to give itself A's page?</summary>
 
 The PMP registers are machine-mode CSRs. In user mode, `csrw pmpaddr0, …` is an illegal
 instruction: it traps into the monitor, which stops the guest (the `fault` column). The

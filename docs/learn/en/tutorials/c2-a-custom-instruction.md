@@ -157,14 +157,14 @@ HALT at pc=0x00000008 after 906 cycles (9060 ns at 100 MHz). a0 = 1412965409
 tb_c1.vhdl:125:11:@9091ns:(report failure): FAIL: a0 = 1412965409, expected 1002
 ```
 
-No error from the CPU, just a wrong number. Where does 1412965409 (`0x54382421`) come
+The CPU reports no error, only a wrong number. Where does 1412965409 (`0x54382421`) come
 from? It's exactly the sum of the 64 data words. In the decoder, an unknown opcode falls
 into `when others => null;`, so the decoder outputs keep the values of the previous
 instruction, `lw a5,0(a2)`. Every `popc` ran as a second copy of that load, and the
 program added up the words instead of their bit counts.
 
 That's why real CPUs raise an *illegal instruction* exception for opcodes they don't
-implement ([A4](../explanation/a4-privilege-levels-and-exceptions.md)): a silent wrong
+implement ([A4](../explanation/a4-privilege-levels-and-exceptions.md)). A silent wrong
 result is the worst kind of failure.
 
 ## Step 5 · Implement it in VHDL
@@ -339,7 +339,7 @@ from step 6 (`HW=0` and `HW=1`) is the other half of this regression test.
 
 ## Step 8 · What it costs in hardware
 
-Nothing is free; it just moves:
+The speed-up has a cost in three places:
 
 - **Area:** a 32-input popcount is an adder tree of about five levels. You can see it
   yourself: synthesise `alu.vhdl` in Vivado before and after the change and compare the
@@ -482,7 +482,7 @@ operation was new.
 Yes. The constraints `"=r"` and `"r"` say "any general register". GCC knows that `x` isn't
 needed after the instruction, so it can reuse its register for the result. The hardware
 reads `rs1` during the cycle and writes `rd` at the rising edge, so `rd = rs1` works,
-just like `addi a5, a5, 4`.
+as it does for `addi a5, a5, 4`.
 </details>
 
 <details>

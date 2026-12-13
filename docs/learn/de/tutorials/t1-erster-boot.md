@@ -8,7 +8,7 @@ In diesem Tutorial wirst du
 
 1. ein 10-zeiliges Programm direkt auf der emulierten CPU ausführen, ganz ohne
    Betriebssystem, und zusehen, wie es in einen UART schreibt;
-2. das komplette Lab booten (U-Boot → Xen → dom0-Linux) und den Bootvorgang in der
+2. das komplette Lab booten (U-Boot, dann Xen, dann dom0-Linux) und den Bootvorgang in der
    Konsole verfolgen;
 3. dich in dom0 umsehen und die Spuren des Hypervisors finden;
 4. die Konsole auf Xen selbst umschalten und anschließend alles sauber herunterfahren.
@@ -29,8 +29,8 @@ ls work/out/sd.img work/out/xen work/out/Image
 
 Werden alle drei Dateien aufgelistet, geh weiter zu Schritt 1.
 
-Wenn nicht, baue das Lab einmal (beim ersten Mal dauert das etwa 10 Minuten, vor allem
-wegen Linux):
+Wenn nicht, baue das Lab einmal. Beim ersten Mal dauert das etwa 10 Minuten, vor allem
+wegen Linux:
 
 ```bash
 make deps      # once: installs host packages (asks for your sudo password)
@@ -274,7 +274,7 @@ Bootkette aus [A6](../erklaerung/a6-was-ein-betriebssystem-tut.md).
 - Du hast Code auf einer nackten CPU ausgeführt und einen IP-Core mit schlichten
   Store-Befehlen gesteuert.
 - Du hast einen Hypervisor und ein Betriebssystem über eine echte Bootkette gebootet.
-- Du hast mit eigenen Augen gesehen, dass dom0 eine virtuelle Maschine ist: weniger
+- Du hast gesehen, dass dom0 eine virtuelle Maschine ist: weniger
   CPUs, ein Teil des RAM an anderen Adressen, ein Gerät samt Interrupt verborgen.
 - Du hast die Konsole zwischen dom0 und dem Hypervisor umgeschaltet.
 

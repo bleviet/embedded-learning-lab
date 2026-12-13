@@ -87,12 +87,12 @@ const struct guest_def lab_guests[] = {{"A", guest_a}, {"B", guest_b}};
 
 Für jeden Gast führt der Monitor eine `struct vm` ([`fw/hv.h`](../../examples/h4-hypervisor/fw/hv.h)):
 die 32 Register und den pc, die Seite des Gasts, seinen Zustand, Zähler. Diese Struktur
-ist die **virtuelle CPU** des Gasts: Solange der Gast nicht läuft, wohnen seine Register
+ist die **virtuelle CPU** des Gasts: Solange der Gast nicht läuft, liegen seine Register
 dort. Einen Gast zu starten heißt, seinen pc, seinen Stack-Pointer (das obere Ende seiner
 Seite) und `a0` (seine Seite) einzutragen und dann mit `mret` hineinzuspringen, wie der
 Trap-Handler in C3, aber mit `mstatus.MPP` auf User-Mode.
 
-Das Herz des Monitors ist `entry.S`, der **Weltwechsel** (World Switch). Wenn ein Gast
+Der zentrale Teil des Monitors ist `entry.S`, der **Weltwechsel** (World Switch). Wenn ein Gast
 trappt, springt die CPU im Machine-Mode zu `hv_trap_entry`. `mscratch` hält die Adresse
 der `struct vm` des laufenden Gasts:
 
@@ -159,11 +159,11 @@ tb_h4.vhdl:77:5:@12756905ns:(report note): PASS
 
 Die Zeilen der Gäste sind verschränkt, obwohl jeder Gast eine gerade Schleife läuft: Der
 Monitor wechselt zwischen ihnen. Die Tabelle zählt die Exits jedes Gasts nach Art;
-`cycles run` ist die Zeit, die jeder Gast die CPU tatsächlich hatte.
+`cycles run` ist die Zeit, die jeder Gast die CPU hatte.
 
 Der leere Hypercall ist die Zahl, die du dir merken solltest: **659 Takte, um nichts zu
 tun**. 350 hinein (der Trap, 31 Register sichern, der Stack des Monitors, die Ursache
-lesen), 74 für die eigentliche Arbeit des Monitors, 235 hinaus (31 Register
+lesen), 74 für die Arbeit des Monitors selbst, 235 hinaus (31 Register
 wiederherstellen, `mret`). 89 % eines Exits sind der Weltwechsel selbst: 64 Wörter, die
 zwischen Registern und Speicher bewegt werden, vor und nach ein paar Befehlen echter
 Arbeit.
@@ -196,7 +196,7 @@ Dieselbe Arbeit brauchte 2 205 265 Takte statt 1 275 681, 73 % länger. Die Gäs
 
 Das ist ein echter Zielkonflikt in jedem Hypervisor und jedem Betriebssystem: Kurze
 Scheiben lassen jeden Gast schneller reagieren, lange Scheiben verschwenden weniger mit
-Wechseln. Die Scheduler von Xen haben genau so einen Parameter (bei credit2
+Wechseln. Die Scheduler von Xen haben so einen Parameter (bei credit2
 `ratelimit_us`, die kürzeste Zeit, die eine vCPU läuft, bevor sie verdrängt werden kann).
 
 ---
@@ -258,8 +258,8 @@ tb_h4.vhdl:77:5:@5776085ns:(report note): PASS
 
 6210279 ist `0x5EC2E7`, das Geheimnis von A. Ohne den Speicherschutz ist eine „virtuelle
 Maschine“ nur ein Programm in einem gemeinsamen Adressraum, und die Buchführung des
-Hypervisors schützt nichts. Erst die Prüfung in Hardware bei jedem Zugriff macht die
-Trennung echt.
+Hypervisors schützt nichts. Erst die Prüfung in Hardware bei jedem Zugriff trennt die
+Gäste.
 
 Auf Arm macht Xen dasselbe mit **Stage-2-Übersetzung**
 ([A5](../erklaerung/a5-virtueller-speicher-und-mmu.md)): Jeder Gast hat seine eigene
@@ -345,7 +345,7 @@ einen Exit teilen.
 ## Schritt 4 · Wessen Zeit?
 
 [`fw/vtime.c`](../../examples/h4-hypervisor/fw/vtime.c): Gast A misst dreimal dasselbe
-Stück Arbeit mit dem Taktzähler (`csrr cycle`). Gast B arbeitet einfach. Zuerst Gast A
+Stück Arbeit mit dem Taktzähler (`csrr cycle`). Gast B rechnet nur. Zuerst Gast A
 allein, als Vergleichswert:
 
 ```bash
@@ -392,7 +392,7 @@ Benchmark, ein Timeout, ein Scheduler im Gast), sieht Zeit vergehen, in der es n
 Ein Hypervisor kann jedem Gast seine eigene Zeit geben. Mit `VTIME=1` löscht der Monitor
 das Bit in `mcounteren`, das dem User-Mode erlaubt, `cycle` zu lesen; jedes Lesen trappt
 dann als illegaler Befehl. Der Monitor emuliert den Befehl und antwortet mit der
-**virtuellen Zeit** des Gasts: den Takten, die dieser Gast tatsächlich gelaufen ist
+**virtuellen Zeit** des Gasts: den Takten, die dieser Gast gelaufen ist
 (`emulate_csr()` in `monitor.c`).
 
 ```bash
@@ -435,7 +435,7 @@ der Hypervisor pro Gast setzt. Der Gast liest ihn ohne jeden Exit.
 | Arbeit messen, während ein anderer Gast läuft | 612 233 statt 288 036 | das Teilen der CPU |
 | virtuelle Zeit | 295 592, ein Exit pro Lesen | den Hypervisor, der entscheidet, was die Uhr eines Gasts zeigt |
 
-Jede Zeile ist derselbe Zug aus H0: Eine Ebene der Indirektion mehr löst ein Problem (eine
+Jede Zeile folgt demselben Muster aus H0: Eine Ebene der Indirektion mehr löst ein Problem (eine
 Maschine für jeden Gast), und jede Indirektion kostet einen Exit. Hardware-Unterstützung
 für Virtualisierung entfernt diese Struktur nicht. Sie macht Exits seltener und billiger.
 
@@ -484,7 +484,7 @@ für Virtualisierung entfernt diese Struktur nicht. Sie macht Exits seltener und
 ## Prüfe dein Verständnis
 
 <details>
-<summary>1. Warum kann Gast B nicht einfach die PMP-Register ändern, um sich die Seite von A zu geben?</summary>
+<summary>1. Warum kann Gast B nicht die PMP-Register ändern, um sich die Seite von A zu geben?</summary>
 
 Die PMP-Register sind CSRs des Machine-Mode. Im User-Mode ist `csrw pmpaddr0, …` ein
 illegaler Befehl: Er trappt in den Monitor, der den Gast anhält (die Spalte `fault`). Das

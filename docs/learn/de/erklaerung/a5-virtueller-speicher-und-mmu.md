@@ -25,14 +25,14 @@ Programm, aber ein Betriebssystem führt Hunderte aus:
   überschreiben;
 - physisches RAM wird fragmentiert, ein Programm möchte aber einen großen
   zusammenhängenden Block;
-- ein Programm soll ein Gerät nicht einfach deshalb anfassen können, weil es dessen
+- ein Programm soll ein Gerät nicht deshalb anfassen können, weil es dessen
   Adresse kennt.
 
 Die Lösung ist ein **Übersetzer** zwischen CPU und Bus: die **MMU** (Memory Management
 Unit). Jede Adresse, die die CPU für einen Load, einen Store oder einen Befehlsabruf
 erzeugt, ist eine **virtuelle Adresse (VA)**. Die MMU wandelt sie in eine **physische
 Adresse (PA)** um, bevor sie den Interconnect erreicht. Jedes Programm bekommt seine
-eigene Übersetzung, also sieht jedes seine eigene private Welt.
+eigene Übersetzung, also sieht jedes seinen eigenen privaten Adressraum.
 
 ## 2. Seiten: Übersetzung in 4-KiB-Blöcken
 
@@ -97,7 +97,7 @@ entscheidet dann:
 - die Seite ist gültig, aber noch nicht geladen (zum Beispiel noch auf der Platte) →
   laden, die Tabelle korrigieren, mit `eret` zurückkehren, und das Programm merkt nie
   etwas davon (*demand paging*);
-- das Programm hat wirklich auf etwas zugegriffen, das es nicht darf → beenden: der
+- das Programm hat auf etwas zugegriffen, das es nicht darf → beenden: der
   berühmte **„Segmentation fault“**.
 
 ## 3. Zwei Stufen: wie ein Hypervisor Speicher virtualisiert
@@ -122,7 +122,7 @@ Die IPA ist das, was der Gast für physisch *hält*. Erst nach Stage 2 erreicht 
 Adresse den Bus. Der Gast kann Stage 2 nicht umgehen: Kein EL1-Befehl schaltet sie ab
 oder verändert sie. **Das ist die Hardware-Grundlage der Isolation zwischen Domains.**
 Eine Domain kann nur Speicher und Geräte erreichen, die Xen in ihre Stage-2-Tabellen
-eingetragen hat. Alles andere existiert für sie schlicht nicht.
+eingetragen hat. Alles andere existiert für sie nicht.
 
 Scheitert eine Stage-2-Übersetzung, bekommt Xen die Exception auf EL2. So
 **emuliert** Xen Geräte: Es lässt absichtlich ein Loch in Stage 2, wo ein virtuelles
@@ -148,7 +148,7 @@ Beim Booten gibt Xen aus, wie es den Speicher von dom0 aufgebaut hat:
 (XEN) BANK[0] 0x000000c0000000-0x00000100000000 (1024MB)
 ```
 
-**1:1** bedeutet: Für dom0 gilt IPA = PA. Xen gibt dom0 echtes physisches RAM an
+**1:1** bedeutet, dass für dom0 IPA = PA gilt. Xen gibt dom0 echtes physisches RAM an
 denselben Adressen, an denen dom0 es vermutet. Auf Arm wird dom0 so gemappt, weil es
 echte Geräte steuert, die DMA mit physischen Adressen machen. dom0 bestätigt das:
 

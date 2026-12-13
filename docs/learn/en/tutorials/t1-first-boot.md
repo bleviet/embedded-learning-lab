@@ -8,7 +8,7 @@ In this tutorial you will:
 
 1. run a 10-line program directly on the emulated CPU, with no operating system, and
    watch it write to a UART;
-2. boot the full lab (U-Boot → Xen → dom0 Linux) and follow the boot in the console;
+2. boot the full lab (U-Boot, then Xen, then dom0 Linux) and follow the boot in the console;
 3. look around in dom0 and find the traces of the hypervisor;
 4. switch the console to Xen itself, then shut everything down cleanly.
 
@@ -28,7 +28,7 @@ ls work/out/sd.img work/out/xen work/out/Image
 
 If all three files are listed, go to step 1.
 
-If not, build the lab once (the first time takes about 10 minutes, mostly for Linux):
+If not, build the lab once. The first time takes about 10 minutes, mostly for Linux:
 
 ```bash
 make deps      # once: installs host packages (asks for your sudo password)
@@ -265,7 +265,7 @@ U-Boot, then Xen, then dom0's Linux, then user space. That's the boot chain from
 
 - You ran code on a bare CPU and controlled an IP core with plain store instructions.
 - You booted a hypervisor and an operating system through a real boot chain.
-- You saw with your own eyes that dom0 is a virtual machine: fewer CPUs, part of the
+- You saw that dom0 is a virtual machine: fewer CPUs, part of the
   RAM at different addresses, a device and its interrupt hidden.
 - You switched the console between dom0 and the hypervisor.
 

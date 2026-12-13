@@ -21,9 +21,9 @@ passieren, die du lesen kannst.
 NEORV32 lässt sich mit zwei Kernen bauen (`DUAL_CORE_EN`). Sie teilen sich einen Bus,
 einen Programmspeicher und einen Datenspeicher. Mit `CACHES=1` bekommt jeder Kern einen
 eigenen Befehls- und Datencache, und die beiden Datencaches beobachten sich **nicht**
-gegenseitig: Es gibt keine Kohärenz in Hardware. Für einen Prozessor, auf dem Linux
-läuft, ist das ungewöhnlich, zum Lernen aber ideal: Jedes Problem, das kohärente
-Hardware vor dir versteckt, liegt hier offen.
+gegenseitig. Es gibt keine Kohärenz in Hardware. Für einen Prozessor, auf dem Linux
+läuft, ist das ungewöhnlich, zum Lernen aber ideal, denn hier siehst du jedes
+Problem, das kohärente Hardware für dich löst.
 
 1. **Speedup:** eine Aufgabe auf einem Kern, dann auf zwei verteilt. Wie nah kommt sie an 2×?
 2. **Ein gemeinsamer Zähler:** Beide Kerne addieren 1, je 1000-mal. Einfach, atomar und
@@ -104,7 +104,7 @@ static inline uint32_t atomic_add(volatile uint32_t *p, uint32_t v) { return neo
 ```
 
 Merk dir zwei Tatsachen über NEORV32, die du ab Schritt 3 brauchst. Ein atomarer Befehl
-geht **am Datencache vorbei** direkt zum Speicher: Hält der Cache eine dirty Kopie dieses
+geht **am Datencache vorbei** direkt zum Speicher. Hält der Cache eine dirty Kopie dieses
 Blocks, schreibt er sie vorher zurück und verwirft sie. Und `fence rw,rw` lässt den
 Datencache jeden dirty Block zurückschreiben und danach jeden Block verwerfen; das
 NEORV32-Datenblatt nennt das die „vollständige Synchronisation“.
@@ -209,8 +209,8 @@ Zwei Lektionen in vier Zahlen:
   nicht wiederverwenden (der Stride-Schritt in H1), und in einem Zweikern-Build mit
   beiden Caches setzt NEORV32 eine Registerstufe in den Bus jedes Kerns
   (`neorv32_top.vhd`), sodass jeder Zugriff, der den Bus doch erreicht, länger dauert.
-  Was die Caches hier vor allem bringen, sind die Befehls-Fetches, die nicht mehr um den
-  Bus konkurrieren.
+  Die Caches helfen hier vor allem, weil die Befehls-Fetches nicht mehr um den Bus
+  konkurrieren.
 
 ---
 
@@ -264,8 +264,8 @@ dazwischen:
  1b0:	00e8a6af          	amoadd.w	a3,a4,(a7)
 ```
 
-2000, in derselben Zeit wie die kaputte Version: Auf diesem Bus kostet ein `amoadd`
-etwa so viel wie ein Laden und ein Speichern. Atomare Befehle wirken auf ein Wort. Um
+Der atomare Zähler erreicht 2000 in derselben Zeit wie die kaputte Version. Auf diesem
+Bus kostet ein `amoadd` etwa so viel wie ein Laden und ein Speichern. Atomare Befehle wirken auf ein Wort. Um
 mehr zu schützen (eine Liste, einen Puffer mit seinem Index, einen Datensatz aus
 mehreren Feldern), brauchst du einen **Lock**. Der Spinlock in `race.c` ist aus der
 anderen Hälfte der A-Erweiterung gebaut:
@@ -283,11 +283,11 @@ Hat der andere Kern das Wort dazwischen geschrieben, scheitert `sc`, und die Sch
 beginnt von vorn. GCC hat diese Schleife aus `__sync_bool_compare_and_swap(&lock, 0, 1)`
 erzeugt. Freigeben ist ein atomares Speichern von 0.
 
-Der Lock ist richtig, und **4,3-mal langsamer** (154 170 Takte gegen 36 143): Jede
+Der Lock ist richtig, und **4,3-mal langsamer** (154 170 Takte gegen 36 143). Jede
 Erhöhung kostet jetzt ein `lr`, ein `sc`, ein `amoswap`, und obendrein das Warten,
 während der andere Kern den Lock hält. Es kommt immer nur ein Kern voran, also das
-Gegenteil dessen, wofür der zweite Kern da war. Der Preis des Teilens fällt bei jedem
-Zugriff auf die gemeinsamen Daten an. Deshalb teilt Mehrkern-Code so wenig wie möglich:
+Gegenteil dessen, wofür der zweite Kern da war. Den Preis des Teilens zahlst du bei jedem
+Zugriff auf die gemeinsamen Daten. Deshalb teilt Mehrkern-Code so wenig wie möglich:
 Jeder Kern zählt in seiner eigenen Variablen, und die Ergebnisse werden einmal am Ende
 addiert, wie in `speedup.c`.
 
@@ -496,7 +496,7 @@ tb_h3.vhdl:83:5:@674725ns:(report note): PASS
 
 200 und 200. Die 28 Byte Füllung sind die Abhilfe.
 
-Auf kohärenter Hardware liefert dieses Programm auch ohne Füllung das richtige Ergebnis:
+Auf kohärenter Hardware liefert dieses Programm auch ohne Füllung das richtige Ergebnis.
 Das Kohärenzprotokoll gibt den Block dem Kern, der schreibt, und nimmt ihn dem anderen
 weg (ein Protokoll wie MESI führt Buch, welcher Cache welchen Block in welchem Zustand
 hält). Aber dann wandert der Block bei jeder Erhöhung zwischen den beiden Caches hin und

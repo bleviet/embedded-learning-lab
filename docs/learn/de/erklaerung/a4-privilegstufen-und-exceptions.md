@@ -48,7 +48,7 @@ Abschnitt 3 Sinn). Eine höhere Zahl bedeutet mehr Privilegien:
 Kernel jeder Domain läuft auf EL1, ohne zu wissen, dass er nicht allein ist.*
 
 Die aktuelle Stufe ist Teil von `PSTATE` (Kapitel A1). Sie ist kein Register, das
-Software einfach überschreiben kann. **Ändern lässt sie sich nur durch Exceptions (nach
+Software überschreiben kann. **Ändern lässt sie sich nur durch Exceptions (nach
 oben) und `eret` (nach unten).**
 
 ## 3. Exceptions: ein Mechanismus für alles
@@ -82,7 +82,7 @@ Befehl lädt den PC aus `ELR_ELx` und PSTATE aus `SPSR_ELx` und damit wieder die
 niedrigere Stufe.
 
 Die Interrupt-Sequenz aus Kapitel A3 (PC + PSTATE sichern, in die Vektortabelle
-springen) war schlicht eine Exception der asynchronen Art.
+springen) war eine Exception der asynchronen Art.
 
 ### Welche Stufe behandelt eine Exception?
 
@@ -124,9 +124,8 @@ sodass Xen seine eigenen Hypercalls erkennen kann (aus
 
 > **Die zentrale Erkenntnis für Teil B:** Ein Gast-Kernel auf EL1 hat keinen Befehl,
 > mit dem er sich aus eigenem Antrieb auf EL2 heben kann. `hvc` *bittet* nur, und Xens
-> Handler entscheidet. Die Isolation zwischen Domains ist keine Konvention, an die sich
-> wohlerzogene Software hält. Sie wird von derselben Hardware-FSM bei jeder Exception
-> erzwungen.
+> Handler entscheidet. Dieselbe Hardware-FSM erzwingt die Isolation zwischen Domains
+> bei jeder Exception, ob die Gast-Software mitspielt oder nicht.
 
 ## 5. Im Lab ansehen
 

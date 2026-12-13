@@ -2,11 +2,11 @@
 
 **Deutsch:** [README.de.md](README.de.md)
 
-This learning path teaches the subject of this repository (the **Xen hypervisor on
-Arm/Versal**, with **embedded Linux** as dom0 and guests) to someone who designs IP
-cores in VHDL but hasn't worked on the processor side yet. It starts at "what does a CPU
-do?" and builds up, one mechanism at a time, to the point where Xen makes sense as just
-another program that uses those mechanisms.
+The subject of this repository is the Xen hypervisor on Arm/Versal, with embedded Linux
+as dom0 and guests. This learning path teaches it to someone who designs IP cores in
+VHDL but hasn't worked on the processor side yet. It starts at "what does a CPU do?" and
+builds up, one mechanism at a time, to the point where Xen makes sense as one more
+program that uses those mechanisms.
 
 It follows the [Diátaxis](https://diataxis.fr/) framework: four kinds of documents
 for four different needs.

@@ -18,10 +18,9 @@ can read.
 
 NEORV32 can be built with two cores (`DUAL_CORE_EN`). They share one bus, one program
 memory and one data memory. With `CACHES=1` each core gets its own instruction and data
-cache, and the two data caches **don't** watch each other: there's no hardware
+cache, and the two data caches **don't** watch each other. There's no hardware
 coherence. That's unusual for a processor that runs Linux, and ideal for learning,
-because every problem that coherent hardware hides from you shows up here in plain
-sight.
+because here you see every problem that coherent hardware handles for you.
 
 1. **Speedup:** one job on one core, then split over two. How close to 2× does it get?
 2. **A shared counter:** both cores add 1, 1000 times each. Plain, atomic, and with a lock.
@@ -98,7 +97,7 @@ static inline uint32_t atomic_add(volatile uint32_t *p, uint32_t v) { return neo
 ```
 
 Hold on to two facts about NEORV32 that you'll need from step 3 on. An atomic
-instruction goes **past** the data cache, straight to memory: if the cache holds a
+instruction goes **past** the data cache, straight to memory. If the cache holds a
 dirty copy of that block, the cache writes it back and drops it first. And
 `fence rw,rw` makes the data cache write back every dirty block and then drop every
 block; the NEORV32 datasheet calls it the "full synchronization".
@@ -198,8 +197,8 @@ Two lessons in four numbers:
   against 49 187 without. Each array element is read once, so a cache can't reuse it
   (H1's stride step), and in a dual-core build with both caches, NEORV32 puts a
   register stage into each core's bus (`neorv32_top.vhd`), so every access that does
-  reach the bus takes longer. What the caches buy here is mostly the instruction fetches
-  that no longer compete for the bus.
+  reach the bus takes longer. Here the caches help mostly because the instruction
+  fetches no longer compete for the bus.
 
 ---
 
@@ -251,8 +250,8 @@ between:
  1b0:	00e8a6af          	amoadd.w	a3,a4,(a7)
 ```
 
-2000, in the same time as the broken version: on this bus an `amoadd` costs about what a
-load and a store cost. Atomics work for one word. To protect more (a list, a buffer and
+The atomic counter reaches 2000 in the same time as the broken version. On this bus an
+`amoadd` costs about what a load and a store cost. Atomics work for one word. To protect more (a list, a buffer and
 its index, a record of several fields) you need a **lock**. The spinlock in `race.c` is
 built from the other half of the A extension:
 
@@ -268,11 +267,11 @@ if the reservation still holds, and reports in `t4` whether it did. If the other
 wrote the word in between, `sc` fails and the loop starts again. GCC generated this loop
 from `__sync_bool_compare_and_swap(&lock, 0, 1)`. Unlocking is an atomic store of 0.
 
-The lock is correct, and **4.3× slower** (154 170 cycles against 36 143): every
+The lock is correct, and **4.3× slower** (154 170 cycles against 36 143). Every
 increment now costs an `lr`, an `sc`, an `amoswap`, and on top of that the waiting while
 the other core holds the lock. Only one core makes progress at a time, which is the
-opposite of what the second core was for. The price of sharing is paid on every access
-to the shared data, so multicore code tries to share as little as it can: each core
+opposite of what the second core was for. You pay the price of sharing on every access
+to the shared data. So multicore code shares as little as it can: each core
 counts in its own variable, and the results are added once at the end, as `speedup.c`
 did.
 
@@ -391,7 +390,7 @@ tb_h3.vhdl:83:5:@239295ns:(report note): PASS
 **0.** Core 1 saw the flag and read data that was never written, as far as memory knows:
 `data = 42` is still dirty in core 0's cache. The atomic wrote back only its own block
 (the flag's; `flag.c` puts `data` and `flag` in different 32-byte blocks on purpose).
-This is the worst of the four results: no hang, no error, just a wrong number.
+This is the worst of the four results: no hang, no error, only a wrong number.
 </details>
 
 ![Where data and flag are when core 1 looks, in the four modes](../../img/en/h3-message-passing.drawio.svg)
@@ -473,7 +472,7 @@ tb_h3.vhdl:83:5:@674725ns:(report note): PASS
 
 200 and 200. The 28 bytes of padding are the fix.
 
-On coherent hardware this program gives the right answer even without padding: the
+On coherent hardware this program gives the right answer even without padding. The
 coherence protocol hands the block to whichever core writes, and takes it away from the
 other (a protocol such as MESI tracks which cache holds each block, and in which state).
 But the block then moves back and forth between the two caches on every increment.

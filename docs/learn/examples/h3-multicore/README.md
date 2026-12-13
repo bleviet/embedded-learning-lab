@@ -1,7 +1,7 @@
 # Lab H3 · Multicore · Mehrkern
 
 **EN:** [NEORV32](https://github.com/stnolting/neorv32) v1.13.9 as a dual-core processor
-(`DUAL_CORE_EN`): two RV32IMAC cores share one bus, one program memory and one data
+(`DUAL_CORE_EN`). Two RV32IMAC cores share one bus, one program memory and one data
 memory. With `CACHES=1` each core gets its own instruction and data cache, and the two
 data caches are **not** kept coherent by hardware. Four programs measure what a second
 core gives and what it costs: the speedup, a shared counter (plain, atomic, locked),
@@ -9,7 +9,7 @@ handing a value from one core to the other, and two counters in one cache block.
 Tutorial: [en/tutorials/h3-multicore.md](../../en/tutorials/h3-multicore.md).
 
 **DE:** [NEORV32](https://github.com/stnolting/neorv32) v1.13.9 als Zweikernprozessor
-(`DUAL_CORE_EN`): Zwei RV32IMAC-Kerne teilen sich einen Bus, einen Programmspeicher und
+(`DUAL_CORE_EN`). Zwei RV32IMAC-Kerne teilen sich einen Bus, einen Programmspeicher und
 einen Datenspeicher. Mit `CACHES=1` bekommt jeder Kern einen eigenen Befehls- und
 Datencache, und die Hardware hält die beiden Datencaches **nicht** kohärent. Vier
 Programme messen, was ein zweiter Kern bringt und was er kostet: den Speedup, einen
@@ -40,10 +40,10 @@ make run PROG=fw/share.c CACHES=1 PAD=1         # a = 200, b = 200
 | `fw/flag.c` | step 3: message passing, `MODE` 0..3 · Nachrichtenübergabe |
 | `fw/share.c` | step 4: two counters in one cache block, `PAD=1` · zwei Zähler in einem Block |
 
-`race.c` is meant for `CACHES=0`: with caches, the lock and the counter share one cache
+`race.c` is meant for `CACHES=0`. With caches, the lock and the counter share one cache
 block and the program does not finish (step 4 explains why). NEORV32 is a checkout in
 `work/labs/h3`; `make clean` deletes it.
 
-`race.c` ist für `CACHES=0` gedacht: Mit Caches liegen Lock und Zähler im selben
+`race.c` ist für `CACHES=0` gedacht. Mit Caches liegen Lock und Zähler im selben
 Cache-Block, und das Programm wird nicht fertig (Schritt 4 erklärt, warum). NEORV32 liegt
 als Checkout in `work/labs/h3`; `make clean` löscht ihn.

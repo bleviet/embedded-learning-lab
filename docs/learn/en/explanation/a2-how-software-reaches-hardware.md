@@ -30,14 +30,15 @@ memory and every peripheral in the system gets its own range of addresses.
 A few things to notice:
 
 - **RAM is just one range among others.** On this board it starts at `0x4000_0000`.
-  Address `0x0` isn't RAM at all: it's flash.
+  Address `0x0` isn't RAM at all. It's flash.
 - **Real peripherals get a 4 KiB (or larger) window**, even if they have only a few
   registers. 4 KiB is the smallest unit the MMU can map (chapter A5), so each device
   can be given to, or hidden from, a program on its own. (QEMU packs its 32
   emulated virtio devices into 0x200-byte windows. That's fine for emulated devices
   that always go to the same owner, but you wouldn't design real hardware like that.)
 - **The CPU can't tell RAM from a device.** It puts an address on the bus, and the
-  interconnect routes the access by address. Whatever answers, answers.
+  interconnect routes the access by address. The CPU takes the response from whichever
+  device answers.
 
 On a Versal board you build part of this map yourself. When you place an AXI IP in
 the programmable logic, the Vivado *Address Editor* gives it a window (for example
@@ -77,7 +78,7 @@ way:
 |---|---|---|
 | Read twice, get the same value? | Yes | No: each read **pops** the RX FIFO |
 | Write has side effects? | No | Yes: a byte gets transmitted |
-| May the CPU cache it? | Yes, that's what caches are for | **No**: the value must really reach the IP |
+| May the CPU cache it? | Yes, that's what caches are for | **No**: the value must reach the IP |
 | May the CPU reorder accesses? | Yes, within rules | **No**: "write data, then write GO" must arrive in that order |
 
 The CPU learns which kind of address it is dealing with from **memory attributes** in
@@ -105,8 +106,8 @@ interface. Its register map (from the PL011 technical reference manual and Linux
 
 A careful driver checks `UARTFR.TXFF` before each write to `UARTDR`. `hello.S` skips
 the check, because QEMU's UART model never fills up. On real hardware this
-shortcut would lose characters. A typical bring-up bug, as you would guess from the
-hardware side.
+shortcut would lose characters. This is a typical bring-up bug, as you would guess
+from the hardware side.
 
 ## 3. Who decides the addresses?
 
@@ -194,13 +195,13 @@ Compare it with the address map figure. Two things are surprising, and both are
 caused by Xen:
 
 1. **There is no `09000000 : pl011` line.** The UART exists on the board, but dom0
-   doesn't see it: Xen keeps it for its own console (`dtuart=/pl011@9000000` on Xen's
+   doesn't see it. Xen keeps it for its own console (`dtuart=/pl011@9000000` on Xen's
    command line) and removed the node from dom0's device tree.
 2. **RAM starts at `0xc0000000`, not `0x40000000`, and is only 1 GiB.** Xen
    gave dom0 exactly one block of 1 GiB (`dom0_mem=1024M`), and that block happens to
    start at `0xc0000000`. The board's other 3 GiB belong to Xen and to future guests.
 
-So the address map a program sees isn't necessarily the board's address map. Someone
+So the address map a program sees isn't necessarily the board's address map. A hypervisor
 can filter it. Chapter A5 explains the hardware that does this filtering.
 
 ## 6. Check your understanding
@@ -223,7 +224,7 @@ change by itself, reads the value once and loops on the cached copy in a registe
 <summary>3. In the device tree, <code>interrupts = &lt;0x00 0x02 0x04&gt;</code> belongs to the RTC. Which GIC interrupt number (INTID) will Linux show for it?</summary>
 
 SPI number 2. SPIs start at INTID 32, so 32 + 2 = **34**. dom0's
-`/proc/interrupts` really shows `GICv3 34 Level rtc-pl031` (chapter A3).
+`/proc/interrupts` shows `GICv3 34 Level rtc-pl031` (chapter A3).
 </details>
 
 <details>

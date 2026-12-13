@@ -17,7 +17,7 @@ Commands prefixed with `[dom0]` run inside the emulated dom0.
 1. `[dom0] xl info`: CPU count, memory, scheduler, Xen version.
 2. `[dom0] cat /proc/xen/capabilities`: the `control_d` capability is what makes this domain dom0.
 3. `[dom0] dtc -I fs /proc/device-tree | less`: compare it with `work/out/virt.dts`.
-   What did Xen remove or add (look for `hypervisor`, the memory node, the GIC)?
+   What did Xen remove or add? Look for `hypervisor`, the memory node and the GIC.
 
 ## 3. Guests with xl
 

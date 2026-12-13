@@ -56,7 +56,7 @@ wie arves in C2: `make diff` zeigt deine Änderungen, `make reset` verwirft sie.
 Die Testbench von NEORV32 selbst (`sim/neorv32_tb.vhd`) schaltet fast alles ein: zwei
 Kerne, Caches, alle Peripherie, einen JTAG-Test. Das ist ein vollständiger
 Regressionstest, braucht aber Minuten für eine Zeile Ausgabe. Dieses Lab hat eine eigene,
-kleine Testbench, [`tb_c3.vhdl`](../../examples/c3-neorv32/tb_c3.vhdl). Ihr Kern ist eine
+kleine Testbench, [`tb_c3.vhdl`](../../examples/c3-neorv32/tb_c3.vhdl). Sie enthält eine
 Instanz der Top-Entity, per Generics konfiguriert, wie jeder IP-Core, den du einbindest:
 
 ```vhdl
@@ -156,7 +156,7 @@ Die CPU verwirft die Befehle, die sie schon geholt hatte, und holt ab dem Sprung
 
 Das Datenblatt von NEORV32 nennt das eine „pipelined multi-cycle architecture“: Ein
 Front-End holt Befehle in einen kleinen Puffer, und das Back-End führt jeden als Folge von
-Mikro-Operationen in einer Zustandsmaschine aus (`dispatch` → `execute` → eventuell
+Mikro-Operationen in einer Zustandsmaschine aus (`dispatch`, dann `execute`, dann eventuell
 Speicherzugriff oder Warten). Im besten Fall sind es 2 Takte pro Befehl.
 
 Warum baut man das so? Denk an C2, Schritt 8: In einem Ein-Takt-Kern bestimmt der
@@ -281,7 +281,7 @@ Das ist richtig, aber teuer: Jedes `popc` kostet jetzt etwa 1390 Takte und 199 B
 Trap-Handler. Die Zählschleife braucht 86854 Takte statt 14072. Mit Emulation kann eine
 CPU ohne eine Erweiterung (ohne Multiplizierer, ohne Gleitkommaeinheit) trotzdem Code
 ausführen, der dafür übersetzt wurde, nur langsam. Und genau das konnte arves nicht: Ohne
-Exception kann niemand einspringen.
+Exception kommt nie ein Handler an die Reihe.
 
 ## Schritt 4 · Ein Timer-Interrupt
 
@@ -440,7 +440,7 @@ popc:          1002 bits, 86854 cycles, 64 traps
 ```
 
 Genau wie ohne CFU: Die CFU bekommt den Befehl, kennt funct3 = 5 nicht, sagt nie `valid`,
-und der Watchdog löst die Exception aus. Jetzt bring es ihr bei. Öffne die Datei, die
+und der Watchdog löst die Exception aus. Jetzt fügst du die Operation hinzu. Öffne die Datei, die
 `make where` ausgibt. Füg nach `xtea_init_c` eine Konstante ein:
 
 ```vhdl
@@ -469,8 +469,8 @@ Und die Operation, vor `when others`:
           valid_o  <= '1'; -- pure-combinatorial, done in the same cycle
 ```
 
-Das ist der Addiererbaum aus C2, mit einem Unterschied: Er sagt auch `valid_o <= '1'`,
-sofort. Eine Mehrtakt-Operation (wie XTEA) würde `valid_o` später aus einem Register
+Das ist der Addiererbaum aus C2, mit einem Unterschied: Er setzt auch `valid_o <= '1'`,
+im selben Takt. Eine Mehrtakt-Operation (wie XTEA) würde `valid_o` später aus einem Register
 setzen.
 
 ```bash
@@ -540,7 +540,7 @@ unverändert.
 </details>
 
 <details>
-<summary>2. Warum liest der Trap-Handler rs1 mit neorv32_rte_context_get(), statt einfach das Register zu benutzen?</summary>
+<summary>2. Warum liest der Trap-Handler rs1 mit neorv32_rte_context_get(), statt das Register direkt zu benutzen?</summary>
 
 Wenn der C-Handler läuft, haben die RTE und der übersetzte Handler-Code die Register schon
 für ihre eigene Arbeit benutzt. Die Werte der Anwendung stehen nur noch in dem
@@ -549,7 +549,7 @@ Frame, weil die RTE die Register vor `mret` daraus wiederherstellt.
 </details>
 
 <details>
-<summary>3. Der Watchdog wartet 512 Takte. Warum hat NEORV32 nicht einfach eine Liste illegaler custom-0-Befehle?</summary>
+<summary>3. Der Watchdog wartet 512 Takte. Warum hat NEORV32 keine Liste illegaler custom-0-Befehle?</summary>
 
 Weil die CPU nicht weiß, was in der CFU steckt: Es ist dein Modul, und du kannst es
 komplett ersetzen. Nur die CFU weiß, welche Kombinationen von `funct3`/`funct7` sie

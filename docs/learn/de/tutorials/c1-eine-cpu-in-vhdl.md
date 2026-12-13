@@ -15,7 +15,7 @@ Taktzyklus. Du wirst
 2. ein Programm aus fünf Befehlen in GHDL darauf laufen lassen und den Befehls-Trace lesen;
 3. das Programm absichtlich kaputt machen (falsche Byte-Reihenfolge) und sehen, wie eine
    CPU auf Unsinn reagiert;
-4. ein **C-Programm mit einem ganz normalen GCC** übersetzen und es im Trace verfolgen:
+4. ein **C-Programm mit einem Standard-GCC** übersetzen und es im Trace verfolgen:
    Funktionsaufruf, Schleife, Stores ins RAM;
 5. einen Befehl in der **Waveform** finden, so wie in deiner eigenen Testbench;
 6. an die zwei Grenzen dieser CPU stoßen und sehen, dass die Toolchain sie meldet.
@@ -28,7 +28,7 @@ genau einen Taktzyklus. Das ist die am leichtesten lesbare Art von CPU.
 > haben eigene Befehlssätze, also mussten Intel und AMD eigene GCC-Portierungen pflegen.
 > GCC hat die Nios-II-Portierung in Version 15 entfernt. Beide Hersteller sind auf RISC-V
 > umgestiegen (Nios V, MicroBlaze V). Eine CPU, die den RISC-V-Basisbefehlssatz **RV32I**
-> umsetzt, kann Code aus dem ganz normalen RISC-V-GCC ausführen, unverändert. Genau das
+> umsetzt, kann Code aus dem normalen RISC-V-GCC ausführen, unverändert. Genau das
 > machst du hier.
 
 ---
@@ -187,8 +187,8 @@ alias pc    is <<signal .tb_c1.uut.hart0.program_counter_out_address : std_logic
 
 Sie hält an, wenn der Befehl `0x0000006F` ist (`j .`, ein Sprung auf sich selbst, der
 übliche Weg, ein Bare-Metal-Programm zu beenden), und vergleicht Register a0 mit
-`EXPECT`. Weichen sie ab, endet die Simulation mit einem Fehler und `make` schlägt fehl:
-Die Testbench prüft sich selbst.
+`EXPECT`. Weichen sie ab, endet die Simulation mit einem Fehler und `make` schlägt fehl.
+Die Testbench prüft sich also selbst.
 
 ## Schritt 3 · Kaputt machen: die falsche Byte-Reihenfolge
 
@@ -246,7 +246,7 @@ Hineinlaufen in leeren Speicher erkennen kann.
 
 ## Schritt 4 · Ein C-Programm ausführen
 
-Jetzt das Eigentliche: C, übersetzt mit dem normalen RISC-V-GCC. `fw/prog.c`:
+Jetzt ein C-Programm, übersetzt mit dem normalen RISC-V-GCC. `fw/prog.c`:
 
 ```c
 #define N 11
@@ -378,7 +378,7 @@ Verfolge das C-Programm in der Hardware:
 
 Ein C-Funktionsaufruf ist in der Hardware also nichts Besonderes. Er ist ein Sprung, der
 zusätzlich den alten PC + 4 in ein Register schreibt (`jal`), und ein Rücksprung ist ein
-Sprung an die Adresse in diesem Register (`jalr`). Der Stack ist einfach RAM, das das
+Sprung an die Adresse in diesem Register (`jalr`). Der Stack ist gewöhnliches RAM, das das
 Programm mit `sp` verwaltet.
 
 ## Schritt 5 · Einen Befehl in der Waveform finden
@@ -470,7 +470,7 @@ Befehl `mul`. Das ist die Idee hinter dem nächsten Tutorial.
 ## Prüfe dein Verständnis
 
 <details>
-<summary>1. Das Programm brauchte 122 Takte bei 100 MHz. Warum könnte arves nicht einfach mit 1 GHz laufen?</summary>
+<summary>1. Das Programm brauchte 122 Takte bei 100 MHz. Warum könnte arves nicht mit 1 GHz laufen?</summary>
 
 In einer Eintakt-CPU muss der ganze Pfad, ROM lesen → Decoder → Registersatz → ALU → RAM
 → Write-back-Mux → Eingang des Registersatzes, innerhalb einer Taktperiode einschwingen.

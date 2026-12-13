@@ -56,7 +56,7 @@ PID   COMMAND
 A **driver** is the part of the kernel that knows one kind of device: its register map
 (A2), its interrupt (A3) and its quirks. It hides all of this behind a **standard
 interface**. The PL031 RTC driver doesn't offer "write to offset 0x08". It offers
-"set the time" on `/dev/rtc0`, the same for every RTC chip on earth.
+"set the time" on `/dev/rtc0`, the same for every RTC chip.
 
 For an IP designer this is the most direct connection: **every IP you put into a
 Versal PL design needs a driver**, or a user-space program that maps its registers
@@ -106,7 +106,7 @@ chain as on a real Versal board.
 
 ### The hand-over contract
 
-Every hand-over follows the same simple contract, defined for Linux in "Booting
+Every hand-over follows the same contract, defined for Linux in "Booting
 AArch64 Linux" and adopted by Xen:
 
 1. the next image is in RAM at a suitable address;
@@ -140,7 +140,7 @@ And Xen's first lines confirm what it received:
 
 ## 3. User-space start-up in dom0
 
-Once the kernel runs `/sbin/init`, everything else is just programs. The lab keeps
+Once the kernel runs `/sbin/init`, everything else is ordinary programs. The lab keeps
 this part deliberately small, so you can read all of it:
 
 1. [`config/rootfs/dom0/etc/inittab`](../../../../config/rootfs/dom0/etc/inittab)
@@ -157,12 +157,12 @@ units. Here it's 60 lines.
 ## 4. Check your understanding
 
 <details>
-<summary>1. Why can't the kernel simply let programs access devices directly, to save the system-call overhead?</summary>
+<summary>1. Why can't the kernel let programs access devices directly, to save the system-call overhead?</summary>
 
 Then any program could disturb any other and the kernel itself, for example by
 reprogramming a disk controller's DMA to overwrite kernel memory. Exclusive access
 through the kernel also lets it share one device among many programs (many programs
-writing to one terminal). Where direct access is really needed, the kernel can
+writing to one terminal). Where a program needs direct access, the kernel can
 *grant* it explicitly by mapping a device's registers into one process (UIO, VFIO).
 </details>
 

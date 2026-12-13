@@ -133,7 +133,7 @@ Die Lehrbuchformel zu diesem Schritt ist die **mittlere Speicherzugriffszeit**
 
 Mit den Zahlen des kalten Laufs: Missrate = 16 / 128 = 12,5 %, Miss-Strafe ≈ 59 Takte,
 also kostet ein Ladebefehl im Mittel etwa 1 + 0,125 × 59 ≈ 8 Wartetakte. Gemessen:
-944 / 128 = 7,4. Die Missrate ist der Hebel. Die nächsten beiden Schritte verändern sie.
+944 / 128 = 7,4. Die nächsten beiden Schritte verändern die Missrate.
 
 ---
 
@@ -164,8 +164,8 @@ tb_h1.vhdl:200:5:@1173605ns:(report note): PASS
 Misses = Ladebefehle × Stride / 32, bis jeder Ladebefehl in einem neuen Block landet.
 Ab dann schau auf den Preis: **68 Takte pro Ladebefehl, mehr als die 56 aus Schritt 1
 ganz ohne Cache.** Jeder Miss holt 8 Wörter (40 + 7 Takte), und das Programm benutzt
-eines davon. Der Cache wettet auf Lokalität. Hat das Programm keine, verliert der Cache
-die Wette und kostet mehr, als er spart.
+eines davon. Der Cache setzt Lokalität voraus. Hat das Programm keine, holt jeder Miss 7 Wörter,
+die das Programm nie benutzt, und der Cache kostet mehr, als er spart.
 
 ### Vorhersage: größere Blöcke
 
@@ -287,7 +287,7 @@ tb_h1.vhdl:200:5:@342555ns:(report note): PASS
 
 Beide Richtungen gehen schief:
 
-- **a) CPU → Gerät.** Der Cache von NEORV32 arbeitet mit **Write-back**: Ein
+- **a) Von der CPU zum Gerät.** Der Cache von NEORV32 arbeitet mit **Write-back**: Ein
   Speicherbefehl ändert nur die Kopie und markiert die Zeile als **dirty**. Der
   Speicher bekommt den Wert später, wenn die Zeile verdrängt wird. Das Gerät liest den
   Speicher und sieht 0. Ein *Write-through*-Cache würde sofort auch den Speicher
@@ -295,7 +295,7 @@ Beide Richtungen gehen schief:
 - **b)** `fence w,w` lässt NEORV32 jede dirty Zeile zurückschreiben (ein **Clean**,
   oder *Flush*). Die 8 geschriebenen Wörter in der Busmeldung sind genau dieser eine
   Block. Jetzt sieht das Gerät 111.
-- **c) Gerät → CPU.** Das Gerät schreibt 222 in den Speicher. Die CPU hält noch eine
+- **c) Vom Gerät zur CPU.** Das Gerät schreibt 222 in den Speicher. Die CPU hält noch eine
   gültige, saubere Kopie des Blocks, also trifft ihr Ladebefehl und liefert **111:
   veraltete Daten**. Das ungecachte Fenster, das den Speicher liest, zeigt 222.
 - **d)** `fence r,r` verwirft jede saubere Zeile (ein **Invalidate**). Der nächste
@@ -353,7 +353,7 @@ wenn du ihn nicht benutzt.
 ## Wo du das wiedertriffst
 
 - **Versal-APU** (Cortex-A72, Versal-Bausteine der ersten Generation): pro Kern 48 KiB
-  Befehls- und 32 KiB Daten-L1-Cache, 1 MiB gemeinsamer L2. Linux, Xen und deine Anwendungen leben ständig auf Caches.
+  Befehls- und 32 KiB Daten-L1-Cache, 1 MiB gemeinsamer L2. Linux, Xen und deine Anwendungen laufen ständig mit diesen Caches.
   Schritt 3 ist der Grund, warum „der Code wurde 3-mal langsamer, als die Tabelle
   gewachsen ist“ oft kein Fehler ist.
 - **Versal-RPU** (Cortex-R5F): pro Kern 32 KiB Befehls- und 32 KiB Datencache **und**
@@ -362,8 +362,8 @@ wenn du ihn nicht benutzt.
   Daten in den TCM. Schritt 1 hat gezeigt, warum: Dieselbe Schleife brauchte je nach
   Vorgeschichte 21 oder 15 Takte pro Ladebefehl. Wenn du eine Deadline *garantieren*
   musst, ist ein Zeitverhalten, das von der Vorgeschichte abhängt, ein Problem: Die
-  Analyse der Worst-Case-Ausführungszeit muss es eingrenzen (Wilhelm u. a.). Das ist
-  die Brücke zum RTOS-Kapitel.
+  Analyse der Worst-Case-Ausführungszeit muss es eingrenzen (Wilhelm u. a.). Daran
+  knüpft das RTOS-Kapitel (H2) an.
 - **Dein DMA-IP**: Schritt 4. Entweder ist der Interconnect kohärent, oder der Treiber
   macht Clean und Invalidate, oder der Puffer ist ungecacht (wie das Fenster bei
   `0xF000_0000`).
@@ -373,7 +373,7 @@ wenn du ihn nicht benutzt.
 ## Was du erreicht hast
 
 - Du hast die Speichermauer und die Antwort des Caches an echter RTL gemessen:
-  56 → 21 → 15 Takte pro Ladebefehl.
+  56, dann 21, dann 15 Takte pro Ladebefehl.
 - Du weißt, wie ein direkt abgebildeter Cache ein Wort findet (Offset, Index, Tag,
   Valid, Dirty) und wo das im VHDL von NEORV32 steht.
 - Du hast die drei Arten von Misses entstehen sehen und kennst die Antwort der Hardware

@@ -6,7 +6,7 @@
 
 Nach diesem Kapitel verstehst du:
 
-- was eine CPU wirklich tut, ausgedrückt in der Sprache der State Machines, die du
+- was eine CPU tut, ausgedrückt in der Sprache der State Machines, die du
   ohnehin verwendest;
 - was ein *Befehl*, ein *Register* und der *Programmzähler* sind;
 - warum „Software“ nichts anderes ist als der Inhalt eines Speichers.
@@ -66,9 +66,10 @@ endlos dieselbe Schleife:
 | **Ausführen** | Ausführen: in der ALU rechnen, Speicher lesen/schreiben oder den PC ändern (ein Sprung). | Die Aktionen in diesem `case`-Zweig. |
 | **Weiter** | PC = PC + 4, außer der Befehl war ein Sprung. | `state <= next_state`. |
 
-Echte Kerne überlappen diese Schritte (eine *Pipeline*: während ein Befehl ausgeführt
-wird, wird der nächste dekodiert und der übernächste geholt), führen mehrere Befehle
-parallel aus und sagen das Ergebnis von Sprüngen im Voraus vorher. Das sind
+Echte Kerne überlappen diese Schritte. Diese Überlappung heißt *Pipeline*: Während ein
+Befehl ausgeführt wird, wird der nächste dekodiert und der übernächste geholt. Echte
+Kerne führen außerdem mehrere Befehle parallel aus und sagen das Ergebnis von Sprüngen
+im Voraus vorher. Das sind
 Geschwindigkeitstricks. Das **sichtbare Verhalten** ist immer genau diese einfache
 Schleife, ein Befehl nach dem anderen. Dieses Versprechen heißt *Architektur* (für uns:
 **Armv8-A, AArch64**). Wie ein bestimmter Kern es einhält, ist die
@@ -133,8 +134,8 @@ Bit:      31 ........ 22   21 .......... 10   9 ... 5   4 ... 0
 
 An „Software“ ist nichts Magisches. Ein Programm ist eine Liste solcher Wörter, die
 jemand in den Speicher gelegt hat (ein Bootloader, ein Betriebssystem, die
-`-kernel`-Option von QEMU). Die CPU weiß nicht und kümmert sich nicht darum, ob ein Wort
-als Befehl oder als Daten gemeint war: Wenn der PC darauf zeigt, führt die CPU es aus.
+`-kernel`-Option von QEMU). Die CPU prüft nicht, ob ein Wort als Befehl oder als Daten
+gemeint war. Wenn der PC darauf zeigt, führt die CPU es aus.
 
 > **Häufiges Missverständnis:** „Das Programm läuft *in* der CPU.“ Das Programm liegt im
 > Speicher. Die CPU hält immer nur ein (oder wenige) Befehlswörter gleichzeitig, dazu
@@ -211,7 +212,7 @@ Byte zeigt.
 <details>
 <summary>4. Warum kann dieselbe Linux-Datei <code>Image</code> als dom0 und als domU laufen?</summary>
 
-Weil sie nur eine Folge von Armv8-A-Befehlen ist. Jeder Kern, der die Architektur
+Weil sie eine Folge von Armv8-A-Befehlen ist. Jeder Kern, der die Architektur
 implementiert, kann sie ausführen. Die Unterschiede zwischen dom0 und domU kommen aus
 der Umgebung, die sie vorfindet (dem Device Tree, der Hypervisor-Schnittstelle), nicht
 aus den Befehlen selbst.
@@ -225,7 +226,7 @@ C-Programm ausführt. Du verfolgst sie Taktzyklus für Taktzyklus.
 
 ## Weiterführende Quellen (online geprüft am 08.12.2026)
 
-- **Nand to Tetris** – baue einen Computer von Logikgattern bis zu einer CPU und einem
+- **Nand to Tetris**. Baue einen Computer von Logikgattern bis zu einer CPU und einem
   Assembler, in einer Hardwarebeschreibungssprache. Die beste Brücke vom
   Hardwaredesign zur Software: <https://www.nand2tetris.org/> (Projekte 1–6).
 - **Arm: Learn the architecture – A64 Instruction Set Architecture** (Dokument 102374).
@@ -233,7 +234,7 @@ C-Programm ausführt. Du verfolgst sie Taktzyklus für Taktzyklus.
   <https://developer.arm.com/documentation/102374/latest/>
 - **GNU assembler manual** (`as`), Abschnitt „AArch64 Dependent Features“:
   <https://sourceware.org/binutils/docs/as/>
-- **OSTEP, Kapitel 6 „Mechanism: Limited Direct Execution“** – wie ein Betriebssystem
+- **OSTEP, Kapitel 6 „Mechanism: Limited Direct Execution“**. Wie ein Betriebssystem
   Programme direkt auf der CPU laufen lässt und trotzdem die Kontrolle behält:
   <https://pages.cs.wisc.edu/~remzi/OSTEP/>
 

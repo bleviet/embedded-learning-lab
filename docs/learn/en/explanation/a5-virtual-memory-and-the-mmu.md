@@ -22,13 +22,13 @@ an operating system runs hundreds:
   `0x0000_aaaa_0000_0000`);
 - one program must not read or overwrite another's memory, or the kernel's;
 - physical RAM gets fragmented, yet a program wants one large contiguous block;
-- a program should not be able to touch a device just by knowing its address.
+- a program should not be able to touch a device by knowing its address.
 
 The fix is to put a **translator** between the CPU and the bus: the **MMU** (memory
 management unit). Every address the CPU produces for a load, a store or an instruction
 fetch is a **virtual address (VA)**. The MMU converts it into a **physical address
 (PA)** before it reaches the interconnect. Each program gets its own translation, so
-each one sees its own private world.
+each one sees its own private address space.
 
 ## 2. Pages: translation in 4 KiB blocks
 
@@ -89,7 +89,7 @@ decides:
 
 - the page is valid but not loaded yet (for example still on disk) → load it, fix
   the table, return with `eret`, and the program never notices (*demand paging*);
-- the program really accessed something it must not → kill it: the famous
+- the program accessed something it must not → kill it: the famous
   **"Segmentation fault"**.
 
 ## 3. Two stages: how a hypervisor virtualises memory
@@ -112,7 +112,7 @@ controlled from EL2:
 The IPA is what the guest *believes* is physical. Only after stage 2 does an address
 reach the bus. The guest can't avoid stage 2: no EL1 instruction disables or modifies
 it. **This is the hardware basis of isolation between domains.** A domain can only
-reach memory and devices that Xen put into its stage-2 tables. Everything else simply
+reach memory and devices that Xen put into its stage-2 tables. Everything else
 doesn't exist for it.
 
 When a stage-2 translation fails, Xen gets the exception at EL2. This is how Xen
@@ -138,7 +138,7 @@ At boot, Xen prints how it built dom0's memory:
 (XEN) BANK[0] 0x000000c0000000-0x00000100000000 (1024MB)
 ```
 
-**1:1** means: for dom0, IPA = PA. Xen gives dom0 real physical RAM at the same
+**1:1** means that IPA = PA for dom0. Xen gives dom0 real physical RAM at the same
 addresses it believes it has. On Arm, dom0 is mapped this way because it drives real
 devices that do DMA with physical addresses. dom0 confirms it:
 

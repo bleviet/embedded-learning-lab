@@ -6,7 +6,7 @@
 
 After this chapter you will understand:
 
-- what a CPU really does, in the language of state machines you already use;
+- what a CPU does, in the language of state machines you already use;
 - what an *instruction*, a *register* and the *program counter* are;
 - why "software" is nothing more than the contents of a memory.
 
@@ -62,9 +62,10 @@ repeats the same loop forever:
 | **Execute** | Do it: compute in the ALU, or read/write memory, or change PC (a jump). | The actions in that `case` branch. |
 | **Next** | PC = PC + 4, unless the instruction was a jump. | `state <= next_state`. |
 
-Real cores overlap these steps (a *pipeline*: while one instruction executes, the
-next is being decoded and the one after that fetched), run several instructions in
-parallel and guess the outcome of jumps in advance. Those are speed tricks. The
+Real cores overlap these steps. This overlap is called a *pipeline*: while one
+instruction executes, the next is being decoded and the one after that fetched. Real
+cores also run several instructions in parallel and guess the outcome of jumps in
+advance. Those are speed tricks. The
 **visible behaviour** is always exactly this simple loop, one instruction after the
 other. That promise is called the *architecture* (for us: **Armv8-A, AArch64**). How a
 particular core keeps it is the *micro-architecture* (Cortex-A76, Cortex-A78AE, …).
@@ -126,8 +127,8 @@ bit:      31 ........ 22   21 .......... 10   9 ... 5   4 ... 0
 
 There is no magic in "software". A program is a list of such words, put into memory
 by someone (a bootloader, an operating system, QEMU's `-kernel` option). The CPU
-neither knows nor cares whether a word was meant as an instruction or as data: if the
-PC points at it, the CPU executes it.
+does not check whether a word was meant as an instruction or as data. If the PC points
+at it, the CPU executes it.
 
 > **Common misconception:** "the program runs *in* the CPU." The program sits in
 > memory. The CPU only ever holds one (or a few) instruction words at a time, plus
@@ -201,7 +202,7 @@ then add 1 to `x2` (post-increment), so `x2` points at the next byte.
 <details>
 <summary>4. Why can the same <code>Image</code> file of Linux run as dom0 and as a domU?</summary>
 
-Because it's just a sequence of Armv8-A instructions. Any core that implements the
+Because it's a sequence of Armv8-A instructions. Any core that implements the
 architecture can execute it. The differences between dom0 and domU come from the
 environment it finds (the device tree, the hypervisor interface), not from the
 instructions themselves.
@@ -215,7 +216,7 @@ follow it one clock cycle at a time.
 
 ## Further reading (checked online on 2026-12-08)
 
-- **Nand to Tetris** – build a computer from logic gates up to a CPU and an assembler,
+- **Nand to Tetris**. Build a computer from logic gates up to a CPU and an assembler,
   in a hardware description language. The best bridge from hardware design to
   software: <https://www.nand2tetris.org/> (projects 1–6).
 - **Arm: Learn the architecture – A64 Instruction Set Architecture** (document 102374).
@@ -223,7 +224,7 @@ follow it one clock cycle at a time.
   <https://developer.arm.com/documentation/102374/latest/>
 - **GNU assembler manual** (`as`), section "AArch64 Dependent Features":
   <https://sourceware.org/binutils/docs/as/>
-- **OSTEP, chapter 6 "Mechanism: Limited Direct Execution"** – how an OS lets
+- **OSTEP, chapter 6 "Mechanism: Limited Direct Execution"**. How an OS lets
   programs run directly on the CPU and still keeps control:
   <https://pages.cs.wisc.edu/~remzi/OSTEP/>
 

@@ -162,14 +162,14 @@ HALT at pc=0x00000008 after 906 cycles (9060 ns at 100 MHz). a0 = 1412965409
 tb_c1.vhdl:125:11:@9091ns:(report failure): FAIL: a0 = 1412965409, expected 1002
 ```
 
-Kein Fehler von der CPU, nur eine falsche Zahl. Woher kommt 1412965409 (`0x54382421`)?
+Die CPU meldet keinen Fehler, nur eine falsche Zahl. Woher kommt 1412965409 (`0x54382421`)?
 Es ist genau die Summe der 64 Datenwörter. Im Decoder landet ein unbekannter Opcode in
 `when others => null;`, die Ausgänge des Decoders behalten also die Werte des vorigen
 Befehls, `lw a5,0(a2)`. Jedes `popc` lief als zweite Kopie dieses Loads, und das Programm
 hat die Wörter addiert statt ihrer Bitanzahl.
 
 Deshalb lösen echte CPUs für Opcodes, die sie nicht kennen, eine
-*Illegal-Instruction*-Exception aus ([A4](../erklaerung/a4-privilegstufen-und-exceptions.md)):
+*Illegal-Instruction*-Exception aus ([A4](../erklaerung/a4-privilegstufen-und-exceptions.md)).
 Ein stilles falsches Ergebnis ist die schlimmste Art von Fehler.
 
 ## Schritt 5 · Im VHDL umsetzen
@@ -232,7 +232,7 @@ Und die Operation selbst, als neues `when` nach dem AND-Fall:
         result <= std_logic_vector(to_unsigned(ones, result'length));
 ```
 
-Das ist ganz normales kombinatorisches VHDL. Die `for`-Schleife wird nicht Schritt für
+Das ist gewöhnliches kombinatorisches VHDL. Die `for`-Schleife wird nicht Schritt für
 Schritt ausgeführt. Sie beschreibt 32 bedingte Additionen, und die Synthese macht daraus
 einen Addiererbaum.
 
@@ -347,7 +347,7 @@ Regressionstests.
 
 ## Schritt 8 · Was es in Hardware kostet
 
-Nichts ist umsonst, es verschiebt sich nur:
+Die Beschleunigung kostet an drei Stellen:
 
 - **Fläche:** Ein Popcount über 32 Eingänge ist ein Addiererbaum mit etwa fünf Ebenen. Du
   kannst das selbst sehen: Synthetisiere `alu.vhdl` in Vivado vor und nach der Änderung
@@ -492,7 +492,7 @@ schon da; neu war nur die Operation.
 Ja. Die Constraints `"=r"` und `"r"` bedeuten „irgendein allgemeines Register“. GCC weiß,
 dass `x` nach dem Befehl nicht mehr gebraucht wird, und kann sein Register für das
 Ergebnis wiederverwenden. Die Hardware liest `rs1` während des Takts und schreibt `rd` an
-der steigenden Flanke, also funktioniert `rd = rs1`, genau wie bei `addi a5, a5, 4`.
+der steigenden Flanke, also funktioniert `rd = rs1`, wie bei `addi a5, a5, 4`.
 </details>
 
 <details>

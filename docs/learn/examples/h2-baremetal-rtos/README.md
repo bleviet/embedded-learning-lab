@@ -3,7 +3,7 @@
 **EN:** one job on [NEORV32](https://github.com/stnolting/neorv32) v1.13.9 in four
 designs: a super-loop, interrupts, foreground/background, and
 [FreeRTOS](https://github.com/FreeRTOS/FreeRTOS-Kernel) with three tasks. The testbench is
-the outside world: it raises fast events (deadline 2500 cycles) and slow events (3000
+the outside world. It raises fast events (deadline 2500 cycles) and slow events (3000
 cycles of work) on GPIO inputs, in the same order for every program, and measures each
 answer in clock cycles. It also reports the share of the CPU left for background work.
 Tutorial: [en/tutorials/h2-baremetal-rtos.md](../../en/tutorials/h2-baremetal-rtos.md).
@@ -11,7 +11,7 @@ Tutorial: [en/tutorials/h2-baremetal-rtos.md](../../en/tutorials/h2-baremetal-rt
 **DE:** eine Aufgabe auf [NEORV32](https://github.com/stnolting/neorv32) v1.13.9 in vier
 Entwürfen: Super-Loop, Interrupts, Foreground/Background und
 [FreeRTOS](https://github.com/FreeRTOS/FreeRTOS-Kernel) mit drei Tasks. Die Testbench ist
-die Außenwelt: Sie löst schnelle Ereignisse (Deadline 2500 Takte) und langsame Ereignisse
+die Außenwelt. Sie löst schnelle Ereignisse (Deadline 2500 Takte) und langsame Ereignisse
 (3000 Takte Arbeit) an GPIO-Eingängen aus, für jedes Programm in derselben Reihenfolge,
 und misst jede Antwort in Taktzyklen. Außerdem meldet sie den Anteil der CPU, der für die
 Hintergrundarbeit bleibt.

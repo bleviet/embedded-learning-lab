@@ -5,7 +5,7 @@
 > **Next:** [A1 · What a CPU is](a1-what-a-cpu-is.md), or any chapter the map below points you to.
 
 Single core, interrupts, cache, bare metal, RTOS, U-Boot, multicore, hypervisor: in a
-data sheet they look like a list of features. They are really a chain of **answers to
+data sheet they look like a list of features. They are a chain of **answers to
 problems**, and almost every answer created the next problem.
 
 You know this from hardware design. You add a pipeline register to meet timing, and now
@@ -56,7 +56,7 @@ program.
 
 **Problem.** A program that waits for a device has to *poll*: read a status bit, again
 and again. It's the busy-wait loop you'd never write in VHDL, because the hardware can
-simply raise a signal.
+raise a signal.
 
 **Idea.** Exactly that: the device raises a signal, the CPU stops what it's doing, runs
 a handler and then continues. The UNIVAC 1103 (1953) is often named as the first
@@ -111,8 +111,8 @@ privilege level: `mcause`, `mepc`, `mtvec`.
 ## 6. Cache (1965–1969)
 
 **Problem.** Logic got faster much more quickly than memory. A CPU that waits for main
-memory on every access runs at the speed of the memory. (In 1995, Wulf and McKee gave
-the problem its lasting name: the *memory wall*.)
+memory on every access runs at the speed of the memory. In 1995, Wulf and McKee gave
+the problem its lasting name: the *memory wall*.
 
 **Idea.** Keep a small, fast copy of the memory you used recently, because programs
 tend to use the same data and nearby addresses again. Maurice Wilkes described it in
@@ -122,7 +122,7 @@ commercial computer with a cache. In your designs, it's the BRAM buffer you put 
 of DDR, plus the logic that decides what to keep.
 
 **Price.** Two new problems. A copy can disagree with the original, for example when a
-DMA engine or another core writes the memory: that's *coherency*. And the time an access
+DMA engine or another core writes the memory. That's *coherency*. And the time an access
 takes now depends on what happened before, which makes worst-case timing hard to
 predict.
 
@@ -262,7 +262,7 @@ you ran soft cores in simulation and gave one a custom instruction.
 
 ## 13. Three moves that keep coming back
 
-Look at the solutions again: most of them are one of three moves, and each move has a
+Look at the solutions again. Most of them are one of three moves, and each move has a
 typical price.
 
 | Move | Examples | Typical price |
@@ -340,8 +340,8 @@ stage and for every exit to the hypervisor, plus one more layer to trust.
 <summary>4. The super-loop in §7 misses its motor deadline when the display update is slow. Name two solutions from the chain.</summary>
 
 Move the motor control into a timer interrupt handler (§3), so it runs on time and the
-loop does the rest. Or use an RTOS (§8) with a high-priority motor task. A third, very
-FPGA answer: move the motor control into the PL as a hardware block (§12).
+loop does the rest. Or use an RTOS (§8) with a high-priority motor task. A third answer,
+typical for FPGAs: move the motor control into the PL as a hardware block (§12).
 </details>
 
 ## Further reading (checked online on 2026-12-09)

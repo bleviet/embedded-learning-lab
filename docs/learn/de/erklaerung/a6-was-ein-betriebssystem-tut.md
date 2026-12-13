@@ -61,7 +61,7 @@ Ein **Treiber** ist der Teil des Kernels, der eine Art von Gerät kennt: seine
 Registerkarte (A2), seinen Interrupt (A3) und seine Eigenheiten. Er verbirgt all das
 hinter einer **Standardschnittstelle**. Der PL031-RTC-Treiber bietet nicht „schreibe
 an Offset 0x08“ an. Er bietet „stelle die Uhrzeit“ über `/dev/rtc0` an, gleich für
-jeden RTC-Chip der Welt.
+jeden RTC-Chip.
 
 Für einen IP-Designer ist das die direkteste Verbindung: **Jedes IP, das du in ein
 Versal-PL-Design einbaust, braucht einen Treiber**, oder ein User-Space-Programm, das
@@ -111,7 +111,7 @@ auf einem echten Versal-Board.
 
 ### Der Übergabevertrag
 
-Jede Übergabe folgt demselben einfachen Vertrag, für Linux in „Booting AArch64 Linux“
+Jede Übergabe folgt demselben Vertrag, für Linux in „Booting AArch64 Linux“
 festgelegt und von Xen übernommen:
 
 1. das nächste Image liegt an einer geeigneten Adresse im RAM;
@@ -146,7 +146,7 @@ Und Xens erste Zeilen bestätigen, was es erhalten hat:
 
 ## 3. Der Start des User Space in dom0
 
-Sobald der Kernel `/sbin/init` ausführt, ist alles Weitere nur noch Programme. Das Lab
+Sobald der Kernel `/sbin/init` ausführt, besteht alles Weitere aus gewöhnlichen Programmen. Das Lab
 hält diesen Teil bewusst klein, damit du ihn komplett lesen kannst:
 
 1. [`config/rootfs/dom0/etc/inittab`](../../../../config/rootfs/dom0/etc/inittab)
@@ -164,13 +164,13 @@ systemd-Units verteilt. Hier sind es 60 Zeilen.
 ## 4. Verständnis prüfen
 
 <details>
-<summary>1. Warum kann der Kernel Programme nicht einfach direkt auf Geräte zugreifen lassen, um den Aufwand der Systemaufrufe zu sparen?</summary>
+<summary>1. Warum kann der Kernel Programme nicht direkt auf Geräte zugreifen lassen, um den Aufwand der Systemaufrufe zu sparen?</summary>
 
 Dann könnte jedes Programm jedes andere und den Kernel selbst stören, zum Beispiel
 indem es den DMA eines Plattencontrollers so umprogrammiert, dass er Kernel-Speicher
 überschreibt. Exklusiver Zugriff über den Kernel erlaubt es ihm außerdem, ein Gerät
 unter vielen Programmen aufzuteilen (viele Programme schreiben auf ein Terminal). Wo
-direkter Zugriff wirklich nötig ist, kann der Kernel ihn ausdrücklich *gewähren*, indem
+ein Programm direkten Zugriff braucht, kann der Kernel ihn ausdrücklich *gewähren*, indem
 er die Register eines Geräts in einen Prozess mappt (UIO, VFIO).
 </details>
 

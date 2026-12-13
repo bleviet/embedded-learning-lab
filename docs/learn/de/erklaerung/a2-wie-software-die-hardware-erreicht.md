@@ -39,8 +39,8 @@ Ein paar Dinge fallen auf:
   Für emulierte Geräte, die immer an denselben Besitzer gehen, ist das in Ordnung, aber
   echte Hardware würdest du so nicht entwerfen.)
 - **Die CPU kann RAM nicht von einem Gerät unterscheiden.** Sie legt eine Adresse auf den
-  Bus, und der Interconnect leitet den Zugriff anhand der Adresse weiter. Wer auch immer
-  antwortet, antwortet.
+  Bus, und der Interconnect leitet den Zugriff anhand der Adresse weiter. Die CPU nimmt die
+  Antwort von dem Gerät an, das antwortet.
 
 Auf einem Versal-Board baust du einen Teil dieser Karte selbst. Wenn du ein AXI-IP in
 die programmierbare Logik setzt, gibt ihm der *Address Editor* von Vivado ein Fenster
@@ -80,7 +80,7 @@ Tour lernen:
 |---|---|---|
 | Zweimal lesen, denselben Wert bekommen? | Ja | Nein: Jeder Lesezugriff **entnimmt** ein Element aus dem RX-FIFO |
 | Hat ein Schreibzugriff Seiteneffekte? | Nein | Ja: Ein Byte wird gesendet |
-| Darf die CPU es cachen? | Ja, dafür sind Caches da | **Nein**: Der Wert muss wirklich beim IP ankommen |
+| Darf die CPU es cachen? | Ja, dafür sind Caches da | **Nein**: Der Wert muss beim IP ankommen |
 | Darf die CPU Zugriffe umsortieren? | Ja, nach Regeln | **Nein**: „Daten schreiben, dann GO schreiben“ muss in dieser Reihenfolge ankommen |
 
 Mit welcher Art von Adresse sie es zu tun hat, erfährt die CPU aus den
@@ -109,8 +109,8 @@ des PL011 und aus `include/linux/amba/serial.h` von Linux):
 
 Ein sorgfältiger Treiber prüft vor jedem Schreibzugriff auf `UARTDR` das Bit
 `UARTFR.TXFF`. `hello.S` lässt die Prüfung weg, weil das UART-Modell von QEMU nie
-volläuft. Auf echter Hardware würde diese Abkürzung Zeichen verlieren. Ein typischer
-Bring-up-Fehler, wie du ihn von der Hardwareseite her erwarten würdest.
+volläuft. Auf echter Hardware würde diese Abkürzung Zeichen verlieren. Das ist ein
+typischer Bring-up-Fehler, wie du ihn von der Hardwareseite her erwarten würdest.
 
 ## 3. Wer legt die Adressen fest?
 
@@ -201,7 +201,7 @@ Vergleiche das mit der Abbildung der Adresskarte. Zwei Dinge überraschen, und b
 gehen auf Xen zurück:
 
 1. **Es gibt keine Zeile `09000000 : pl011`.** Der UART existiert auf dem Board, aber
-   dom0 sieht ihn nicht: Xen behält ihn für seine eigene Konsole
+   dom0 sieht ihn nicht. Xen behält ihn für seine eigene Konsole
    (`dtuart=/pl011@9000000` in der Kommandozeile von Xen) und hat den Knoten aus dem
    Device Tree von dom0 entfernt.
 2. **Das RAM beginnt bei `0xc0000000`, nicht bei `0x40000000`, und ist nur 1 GiB
@@ -210,7 +210,7 @@ gehen auf Xen zurück:
    Xen und künftigen Gästen.
 
 Die Adresskarte, die ein Programm sieht, ist also nicht unbedingt die Adresskarte des
-Boards. Jemand kann sie filtern. Kapitel A5 erklärt die Hardware, die dieses Filtern
+Boards. Ein Hypervisor kann sie filtern. Kapitel A5 erklärt die Hardware, die dieses Filtern
 übernimmt.
 
 ## 6. Verständnis prüfen
@@ -235,7 +235,7 @@ die zwischengespeicherte Kopie in einem Register.
 <summary>3. Im Device Tree gehört <code>interrupts = &lt;0x00 0x02 0x04&gt;</code> zur RTC. Welche GIC-Interrupt-Nummer (INTID) wird Linux dafür anzeigen?</summary>
 
 SPI Nummer 2. SPIs beginnen bei INTID 32, also 32 + 2 = **34**. `/proc/interrupts` in
-dom0 zeigt tatsächlich `GICv3 34 Level rtc-pl031` (Kapitel A3).
+dom0 zeigt `GICv3 34 Level rtc-pl031` (Kapitel A3).
 </details>
 
 <details>

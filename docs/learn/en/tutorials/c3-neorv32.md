@@ -51,7 +51,7 @@ like arves in C2: `make diff` shows your changes, `make reset` undoes them.
 NEORV32's own testbench (`sim/neorv32_tb.vhd`) switches on nearly everything: two cores,
 caches, all peripherals, a JTAG test. It's a full regression test, but it takes minutes
 to print one line. This lab uses a small testbench of its own,
-[`tb_c3.vhdl`](../../examples/c3-neorv32/tb_c3.vhdl). Its heart is one instance of the
+[`tb_c3.vhdl`](../../examples/c3-neorv32/tb_c3.vhdl). It contains one instance of the
 top entity, configured by generics, like any IP core you integrate:
 
 ```vhdl
@@ -151,8 +151,8 @@ starts fetching again at the branch target.
 
 The NEORV32 data sheet describes this as a "pipelined multi-cycle architecture": a front
 end fetches instructions into a small buffer, and the back end executes each one as a
-sequence of micro-operations in a state machine (`dispatch` → `execute` → possibly memory
-access or waiting). The best case is 2 cycles per instruction.
+sequence of micro-operations in a state machine (`dispatch`, then `execute`, then possibly
+memory access or waiting). The best case is 2 cycles per instruction.
 
 Why would anyone build it that way? Remember C2, step 8: in a single-cycle core the
 slowest instruction sets the clock for all of them. A multi-cycle core does less per
@@ -273,7 +273,7 @@ It's correct, but expensive: each `popc` now costs about 1390 cycles and 199
 instructions in the trap handler. The counting loop takes 86854 cycles instead of 14072. Emulation is how a
 CPU without an extension (no multiplier, no floating-point unit) can still run code
 built for it, slowly. It's also exactly what arves couldn't do: without an exception,
-nothing can step in.
+no handler ever gets control.
 
 ## Step 4 · A timer interrupt
 
@@ -430,7 +430,7 @@ popc:          1002 bits, 86854 cycles, 64 traps
 ```
 
 Exactly as without a CFU: the CFU gets the instruction, doesn't know funct3 = 5, never
-says `valid`, and the watchdog raises the exception. Now teach it. Open the file that
+says `valid`, and the watchdog raises the exception. Now add the operation. Open the file that
 `make where` prints. Add a constant after `xtea_init_c`:
 
 ```vhdl
@@ -459,8 +459,8 @@ And the operation, before `when others`:
           valid_o  <= '1'; -- pure-combinatorial, done in the same cycle
 ```
 
-It's the adder tree from C2, with one difference: it also says `valid_o <= '1'`, at
-once. A multi-cycle operation (like XTEA) would set `valid_o` later from a register.
+It's the adder tree from C2, with one difference: it also sets `valid_o <= '1'`, in
+the same cycle. A multi-cycle operation (like XTEA) would set `valid_o` later from a register.
 
 ```bash
 make diff
@@ -528,7 +528,7 @@ points there. The RTE leaves `mepc` unchanged for interrupts.
 </details>
 
 <details>
-<summary>2. Why does the trap handler read rs1 with neorv32_rte_context_get() instead of just using the register?</summary>
+<summary>2. Why does the trap handler read rs1 with neorv32_rte_context_get() instead of using the register directly?</summary>
 
 By the time the C handler runs, the RTE and the compiled handler code have used the
 registers for their own work. The application's values are only in the stack frame the
@@ -537,7 +537,7 @@ restores the registers from it before `mret`.
 </details>
 
 <details>
-<summary>3. The watchdog waits 512 cycles. Why doesn't NEORV32 simply have a list of illegal custom-0 instructions?</summary>
+<summary>3. The watchdog waits 512 cycles. Why doesn't NEORV32 have a list of illegal custom-0 instructions?</summary>
 
 Because the CPU doesn't know what's in the CFU: it's your module, and you can replace it
 completely. Only the CFU knows which `funct3`/`funct7` combinations it implements, so it

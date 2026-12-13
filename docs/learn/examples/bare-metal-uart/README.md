@@ -6,7 +6,7 @@ UART's data register at `0x0900_0000`, with no operating system. Used in
 and [Tutorial 1](../../en/tutorials/t1-first-boot.md).
 
 **DE:** ein 10-Zeilen-AArch64-Programm, das einen Text ausgibt, indem es Bytes in das
-Datenregister des PL011-UARTs bei `0x0900_0000` schreibt, ganz ohne Betriebssystem.
+Datenregister des PL011-UARTs bei `0x0900_0000` schreibt, ohne Betriebssystem.
 Verwendet in [A1](../../de/erklaerung/a1-was-eine-cpu-ist.md),
 [A2](../../de/erklaerung/a2-wie-software-die-hardware-erreicht.md) und
 [Tutorial 1](../../de/tutorials/t1-erster-boot.md).

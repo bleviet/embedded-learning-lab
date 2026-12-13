@@ -18,8 +18,8 @@ After this chapter you will understand:
 Your UART receives a byte. The CPU is busy running some program. How does it find out?
 
 **Polling:** the program reads `UARTFR` again and again until bit RXFE (RX FIFO
-empty) becomes 0. Simple, and the fastest possible reaction, but the core does
-nothing useful in the meantime and burns power. Bare-metal code and many real-time
+empty) becomes 0. Polling is simple and gives the fastest possible reaction, but the
+core does nothing useful in the meantime and burns power. Bare-metal code and many real-time
 loops do exactly this.
 
 **Interrupts:** the IP raises a **wire**. The CPU keeps doing useful work, and the
@@ -90,26 +90,27 @@ acknowledge in a handshake.
 
 ![The interrupt path from IP to handler](../../img/en/a3-interrupt-path.drawio.svg)
 
-*Linux running directly on the hardware. Under Xen, one more step is inserted: see
-section 5.*
+*Linux running directly on the hardware. Under Xen, Xen adds one more step.
+Section 5 describes it.*
 
 Step by step:
 
-1. **IP:** a byte arrives, `RXRIS` is set, the mask allows it → `UARTINTR` = '1'.
-2. **Distributor:** INTID 33 is enabled and routed to core 0 → state *pending*.
-3. **Redistributor/CPU interface:** priority higher than the core's current mask →
-   assert IRQ to the core.
+1. **IP:** a byte arrives, `RXRIS` is set, the mask allows it, so `UARTINTR` = '1'.
+2. **Distributor:** INTID 33 is enabled and routed to core 0, so its state becomes
+   *pending*.
+3. **Redistributor/CPU interface:** the priority is higher than the core's current
+   mask, so the CPU interface asserts IRQ to the core.
 4. **Core:** finishes the current instruction, saves the PC (in `ELR_EL1`) and
    PSTATE (in `SPSR_EL1`), masks further IRQs, and jumps to a fixed offset in the
    **vector table**, whose base address the kernel wrote into `VBAR_EL1` at boot.
    That's an *exception*, the mechanism of chapter A4.
-5. **Kernel entry code** (`gic_handle_irq()`): reads `ICC_IAR1_EL1` → gets 33,
+5. **Kernel entry code** (`gic_handle_irq()`): reads `ICC_IAR1_EL1` and gets 33,
    and the GIC marks 33 *active*. It looks up which driver registered for 33.
 6. **Driver handler** (`pl011_int()` in `drivers/tty/serial/amba-pl011.c`): reads
    `UARTMIS` to learn the reason, reads `UARTDR` to get the byte (the RX FIFO empties,
    the condition goes away, the wire drops), writes `UARTICR`, and passes the byte on
    to the terminal layer.
-7. **End:** writes `ICC_EOIR1_EL1` → state *inactive*. `eret` restores PC and PSTATE,
+7. **End:** writes `ICC_EOIR1_EL1`, and the state returns to *inactive*. `eret` restores PC and PSTATE,
    and the interrupted program continues as if nothing happened.
 
 ### The same, as a timing diagram
@@ -156,8 +157,8 @@ IPI0:        60         58       Rescheduling interrupts
 How to read a line: Linux's own number · count on CPU0 · count on CPU1 · which
 controller · the INTID on that controller · level/edge · the driver's name.
 
-- `GICv3 34 Level rtc-pl031`: the RTC, SPI 2 → INTID 34, level-sensitive. Exactly
-  as derived from the device tree.
+- `GICv3 34 Level rtc-pl031`: the RTC, SPI 2 → INTID 34, level-sensitive. This
+  matches the value derived from the device tree.
 - `GICv3 27 Level arch_timer`: the core's built-in timer, a PPI (16 + 11). It counts
   hundreds of ticks per CPU, because the kernel uses it to switch between programs.
 - `GICv3 78`, `79`: the virtio disk and network devices (SPIs 46, 47).
@@ -180,7 +181,7 @@ involved. Chapter A4 explains how the hardware routes exceptions to EL2.
 
 An interrupt storm: after EOI the line is still high, so the GIC sets the interrupt
 pending again immediately. The CPU spends all its time entering the handler, and the
-count in `/proc/interrupts` races upward. Linux eventually disables the interrupt
+count in `/proc/interrupts` rises fast. Linux eventually disables the interrupt
 ("nobody cared").
 </details>
 

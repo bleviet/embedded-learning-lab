@@ -238,7 +238,7 @@ memory can be detected.
 
 ## Step 4 · Run a C program
 
-Now the real thing: C, compiled with the ordinary RISC-V GCC. `fw/prog.c`:
+Now a C program, compiled with the ordinary RISC-V GCC. `fw/prog.c`:
 
 ```c
 #define N 11
@@ -368,7 +368,7 @@ Follow the C program in the hardware:
 
 Notice that a C function call is nothing special in hardware. It's a jump that also
 writes the old PC + 4 into a register (`jal`), and a return is a jump to the address in
-that register (`jalr`). The stack is just RAM that the program manages with `sp`.
+that register (`jalr`). The stack is ordinary RAM that the program manages with `sp`.
 
 ## Step 5 · Find an instruction in the waveform
 
@@ -456,7 +456,7 @@ directly. That's the idea behind the next tutorial.
 ## Check your understanding
 
 <details>
-<summary>1. The program took 122 cycles at 100 MHz. Why couldn't arves just run at 1 GHz?</summary>
+<summary>1. The program took 122 cycles at 100 MHz. Why couldn't arves run at 1 GHz?</summary>
 
 In a single-cycle CPU the whole path, ROM read → decoder → register file → ALU → RAM →
 write-back mux → register file input, must settle within one clock period. That long

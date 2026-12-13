@@ -128,7 +128,7 @@ The textbook formula for this step is the **average memory access time**
 
 With the cold numbers: miss rate = 16 / 128 = 12.5 %, miss penalty ≈ 59 cycles, so a
 load costs on average about 1 + 0.125 × 59 ≈ 8 wait cycles. Measured: 944 / 128 = 7.4.
-The miss rate is the lever. The next two steps change it.
+The next two steps change the miss rate.
 
 ---
 
@@ -159,8 +159,8 @@ tb_h1.vhdl:200:5:@1173605ns:(report note): PASS
 Misses = loads × stride / 32, until every load lands in a new block. From then on,
 look at the price: **68 cycles per load, more than the 56 of step 1 without any
 cache.** Each miss fetches 8 words (40 + 7 cycles), and the program uses one of them.
-The cache bets on locality. When the program has none, the cache loses the bet and
-costs more than it saves.
+The cache assumes locality. When the program has none, each miss fetches 7 words the
+program never uses, and the cache costs more than it saves.
 
 ### Predict: bigger blocks
 
@@ -278,14 +278,14 @@ tb_h1.vhdl:200:5:@342555ns:(report note): PASS
 
 Both directions go wrong:
 
-- **a) CPU → device.** NEORV32's cache is **write-back**: a store only changes the copy
+- **a) CPU to device.** NEORV32's cache is **write-back**: a store only changes the copy
   and marks the row **dirty**. Memory gets the value later, when the row is evicted.
   The device reads memory and sees 0. A *write-through* cache would also write memory
   at once, at the price of a bus access per store.
 - **b)** `fence w,w` makes NEORV32 write every dirty row back (a **clean**, or
   *flush*). The 8 word writes in the bus report are this one block. Now the device
   sees 111.
-- **c) device → CPU.** The device writes 222 into memory. The CPU still holds a valid,
+- **c) Device to CPU.** The device writes 222 into memory. The CPU still holds a valid,
   clean copy of the block, so its load hits and returns **111: stale data**. The
   uncached window, which reads memory, shows 222.
 - **d)** `fence r,r` drops every clean row (an **invalidate**). The next load misses,
@@ -340,15 +340,15 @@ cache has to pass its checks. A cache isn't free even when you don't use it.
 ## Where you meet this
 
 - **Versal APU** (Cortex-A72, first-generation Versal devices): per core 48 KiB
-  instruction and 32 KiB data L1 cache, 1 MiB shared L2. Linux, Xen and your applications live on caches all the time. Step 3
+  instruction and 32 KiB data L1 cache, 1 MiB shared L2. Linux, Xen and your applications run with these caches on all the time. Step 3
   is why "the code got 3 × slower when the table grew" is often not a bug.
 - **Versal RPU** (Cortex-R5F): 32 KiB instruction and 32 KiB data cache per core
   **and** 128 KiB of tightly-coupled memory (TCM), a RAM next to the core with fixed
   latency (256 KiB when the two cores run in lock-step). Real-time code puts its hot code and data
   into TCM. Step 1 showed why: the same loop took 21 or 15 cycles per load depending on
   history. If you have to *guarantee* a deadline, a timing that depends on history is
-  a problem: worst-case execution time analysis has to bound it (Wilhelm et al.). That's
-  the bridge to the RTOS chapter.
+  a problem: worst-case execution time analysis has to bound it (Wilhelm et al.). The RTOS
+  chapter (H2) continues from here.
 - **Your DMA IP**: step 4. Either the interconnect is coherent, or the driver cleans and
   invalidates, or the buffer is uncached (like the `0xF000_0000` window).
 
@@ -356,8 +356,8 @@ cache has to pass its checks. A cache isn't free even when you don't use it.
 
 ## What you've achieved
 
-- You measured the memory wall and the cache's answer on real RTL: 56 → 21 → 15 cycles
-  per load.
+- You measured the memory wall and the cache's answer on real RTL: 56, then 21, then 15
+  cycles per load.
 - You know how a direct-mapped cache finds a word (offset, index, tag, valid, dirty)
   and where that is in NEORV32's VHDL.
 - You saw the three kinds of misses happen and know the hardware answer to each.

@@ -47,7 +47,7 @@ sense in section 3). A higher number means more privilege:
 domain's kernel runs at EL1, unaware that it isn't alone.*
 
 The current level is part of `PSTATE` (chapter A1). It's not a register that software
-can simply overwrite. **The only ways to change it are exceptions (up) and `eret`
+can overwrite. **The only ways to change it are exceptions (up) and `eret`
 (down).**
 
 ## 3. Exceptions: one mechanism for everything
@@ -81,7 +81,7 @@ instruction loads PC from `ELR_ELx` and PSTATE from `SPSR_ELx`, and with it the 
 level again.
 
 The interrupt sequence from chapter A3 (save PC + PSTATE, jump to the vector table)
-was simply an exception of the asynchronous kind.
+was an exception of the asynchronous kind.
 
 ### Which level handles an exception?
 
@@ -120,12 +120,12 @@ of an interface:
 
 > **The key insight for part B:** a guest kernel at EL1 has no instruction that can
 > lift it to EL2 by its own choice. `hvc` only *asks*, and Xen's handler decides.
-> The isolation between domains isn't a convention that well-behaved software follows.
-> It's enforced by the same hardware FSM on every exception.
+> The same hardware FSM enforces the isolation between domains on every exception,
+> whether or not the guest software cooperates.
 
 ## 5. See it in the lab
 
-- The Xen boot log shows what Xen is told by the hardware about itself. When Xen dumps
+- The Xen boot log shows what the hardware tells Xen about itself. When Xen dumps
   registers (for example in the long register dumps further down a boot log), each
   dump says which level the core was in:
 

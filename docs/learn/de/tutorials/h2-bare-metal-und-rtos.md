@@ -115,7 +115,7 @@ dann schaut sie wieder nach. **Jedes Stück Arbeit in der Schleife verlängert d
 Antwortzeit jedes anderen.** Eines von 40 schnellen Ereignissen hat seine Deadline
 verpasst, das, das im ungünstigsten Moment kam.
 
-Die Stärken der Super-Loop sind ebenso echt. 3268 Byte Code, keine Interrupts, keine
+Die Super-Loop hat auch echte Stärken: 3268 Byte Code, keine Interrupts, keine
 Nebenläufigkeitsfehler und die meiste Hintergrundarbeit aller vier Entwürfe (64 %).
 Wenn ihr schlimmster Fall alle Deadlines einhält, ist sie der richtige Entwurf.
 
@@ -145,7 +145,7 @@ Der Durchschnitt ist besser geworden (624 statt 716), weil der Hintergrund nicht
 verzögert. Der schlimmste Fall nicht: **2 verpasste Deadlines**. Eine RISC-V-CPU sperrt
 Interrupts, während sie in einem Trap-Handler ist, wie du in C3 gesehen hast. Während der
 Handler die 3036 Takte langsame Arbeit erledigt, wartet der Interrupt des schnellen
-Ereignisses. Auch das Minimum ist gestiegen, von 191 auf 292: Der Eintritt in den
+Ereignisses. Auch das Minimum ist gestiegen, von 191 auf 292. Der Eintritt in den
 Handler (Register sichern, wie in C3) kostet etwa 300 Takte, bevor dein Code läuft.
 
 Das ist die klassische Regel **Interrupt-Handler kurz halten**. Ein langer Handler
@@ -173,7 +173,7 @@ tb_h2.vhdl:163:5:@2277745ns:(report note): background: 259 units in 219814 cycle
 tb_h2.vhdl:168:5:@2277745ns:(report note): PASS
 ```
 
-**Schnell: 320 bis 529 Takte, jede Deadline eingehalten**, und mit geringer Streuung: Die
+**Schnell: 320 bis 529 Takte, jede Deadline eingehalten**, und mit geringer Streuung. Die
 Antwort hängt nicht mehr davon ab, was der Rest des Programms gerade tut. Dafür zahlt das
 langsame Ereignis. Sein schlimmster Fall ist von 3584 auf 4922 gestiegen, weil das Flag
 warten muss, bis die Hauptschleife ihre aktuelle Hintergrund-Einheit beendet hat.
@@ -205,7 +205,7 @@ static void bg(void *arg)   { while (1) bg_unit(); }       /* Priorität 1 */
 
 Der Interrupt-Handler **benachrichtigt** nur einen Task (`vTaskNotifyGiveFromISR`). Hat
 der benachrichtigte Task eine höhere Priorität als der unterbrochene, wechselt FreeRTOS
-zu ihm, bevor der Handler zurückkehrt (`portYIELD_FROM_ISR`): Das ist **Preemption**. Der
+zu ihm, bevor der Handler zurückkehrt (`portYIELD_FROM_ISR`). Das ist **Preemption**. Der
 Scheduler von FreeRTOS lässt immer den bereiten Task mit der höchsten Priorität laufen.
 Ein Tick von 1 ms (der CLINT-Timer aus C3) treibt seine Zeitverwaltung.
 
@@ -235,7 +235,7 @@ den Task als bereit markieren, die höchste Priorität wählen, die 31 Register 
 wiederherstellen, durch die API zurückkehren. Dann etwa **1200 weitere, wenn der Task
 wieder blockiert**, denn Blockieren ist ein eigener Trap (`ecall`). Für ein langsames
 Ereignis kostet jedes schnelle Ereignis, das während seiner 3000 Takte Arbeit kommt, etwa
-2500 Takte mehr: Daher die 9664.
+2500 Takte mehr. Daher kommen die 9664.
 
 Der Speicherpreis, aus `make size`:
 
@@ -281,8 +281,8 @@ Arbeit genauso auf: ein kurzer Handler, die Verarbeitung verschoben.
 ## Schritt 6 · Vorhersage: eine Hintergrundarbeit, die sich nicht teilen lässt
 
 Bisher kam der Hintergrund in Einheiten von 516 Takten, und in den Schritten 1 und 3
-konnte die Schleife dazwischen nach Arbeit schauen. Echte Hintergrundarbeit ist nicht
-immer so höflich: eine Kompression, ein Flash-Erase, ein Bibliotheksaufruf, der 200 µs
+konnte die Schleife dazwischen nach Arbeit schauen. Echte Hintergrundarbeit lässt sich nicht
+immer so aufteilen: eine Kompression, ein Flash-Erase, ein Bibliotheksaufruf, der 200 µs
 dauert. Mach eine Einheit 20000 Takte lang. Was passiert mit dem schnellen und dem
 langsamen Ereignis bei der Super-Loop, bei Foreground/Background und mit FreeRTOS? Schreib
 deine Vermutung auf, dann:
@@ -320,7 +320,7 @@ slow events: 11 done, max 9793 cycles from request to answer
   Task **verdrängt** (preemptet) die Hintergrundarbeit mitten in ihrer Einheit.
 </details>
 
-Das ist es, was ein RTOS wirklich bringt. Mit Preemption nach festen Prioritäten hängt die
+Das bringt dir ein RTOS. Mit Preemption nach festen Prioritäten hängt die
 Antwortzeit eines Tasks von den Tasks **über** ihm ab, nicht von denen darunter. Du kannst
 Hintergrundarbeit hinzufügen, vergrößern oder umschreiben, ohne das Zeitverhalten der
 dringenden Aufgaben anzufassen. Auf Bare Metal ist jedes neue Stück Arbeit ein neuer
@@ -385,7 +385,7 @@ Problem des vorigen und bringt seinen eigenen Preis mit.
 
 ## Wo du das wiedertriffst
 
-- **Versal-RPU** (Cortex-R5F): Hier leben Bare Metal und ein RTOS auf Versal. Die
+- **Versal-RPU** (Cortex-R5F): Hier laufen Bare Metal und ein RTOS auf Versal. Die
   Vitis-Plattform von AMD hat „Standalone“-Bibliotheken (Bare Metal) und ein FreeRTOS-BSP,
   für die RPU und die APU (FreeRTOS wird auf den Gen-2-Bausteinen Prime und AI Edge nicht
   unterstützt). Der TCM aus H1 gibt solchem Code eine feste
@@ -437,7 +437,7 @@ ein RTOS mit dem Sensor auf höherer Priorität (Schritt 6).
 <details>
 <summary>2. Warum hat das schnelle Ereignis in Schritt 2 manchmal über 3000 Takte gewartet, obwohl es einen eigenen Interrupt hat?</summary>
 
-Weil die CPU keinen Interrupt annimmt, solange sie in einem Trap-Handler ist: Bei RISC-V
+Weil die CPU keinen Interrupt annimmt, solange sie in einem Trap-Handler ist. Bei RISC-V
 löscht der Trap-Eintritt `mstatus.MIE`, und `mret` setzt es wieder. Der Handler des
 langsamen Ereignisses lief 3036 Takte, und der Interrupt des schnellen blieb so lange
 anhängig. Verschachtelte Interrupts (MIE im Handler wieder freigeben) sind möglich,
@@ -452,7 +452,7 @@ Wegen Schritt 6: Preemption macht das Zeitverhalten jedes Tasks unabhängig von 
 priorisierter Arbeit, also kann ein System wachsen, ohne alles neu zu analysieren. Und
 wegen der Struktur: Jede Aufgabe ist eine sequenzielle Funktion, die blockiert, während
 sie wartet, statt ein Zustandsautomat in einer einzigen Schleife. Schritt 5 zeigt, dass
-die Latenz nicht leiden muss: Leg das Dringende in den Handler.
+die Latenz niedrig bleiben kann: Leg das Dringende in den Handler.
 </details>
 
 <details>

@@ -19,7 +19,7 @@ Dein UART empfängt ein Byte. Die CPU ist damit beschäftigt, irgendein Programm
 auszuführen. Wie erfährt sie davon?
 
 **Polling:** Das Programm liest `UARTFR` immer wieder, bis das Bit RXFE (RX-FIFO leer)
-0 wird. Einfach, und die schnellstmögliche Reaktion, aber der Kern tut in der
+0 wird. Polling ist einfach und liefert die schnellstmögliche Reaktion, aber der Kern tut in der
 Zwischenzeit nichts Nützliches und verbraucht Strom. Bare-Metal-Code und viele
 Echtzeitschleifen machen genau das.
 
@@ -93,29 +93,29 @@ fehlenden Acknowledge in einem Handshake.
 
 ![Der Interrupt-Weg vom IP zum Handler](../../img/de/a3-interrupt-path.drawio.svg)
 
-*Linux läuft direkt auf der Hardware. Unter Xen kommt ein weiterer Schritt hinzu: siehe
-Abschnitt 5.*
+*Linux läuft direkt auf der Hardware. Unter Xen fügt Xen einen weiteren Schritt hinzu.
+Abschnitt 5 beschreibt ihn.*
 
 Schritt für Schritt:
 
-1. **IP:** Ein Byte kommt an, `RXRIS` wird gesetzt, die Maske lässt es durch →
+1. **IP:** Ein Byte kommt an, `RXRIS` wird gesetzt, die Maske lässt es durch, also
    `UARTINTR` = '1'.
-2. **Distributor:** INTID 33 ist freigegeben und an Kern 0 geleitet → Zustand
-   *pending*.
-3. **Redistributor/CPU-Interface:** Priorität höher als die aktuelle Maske des Kerns →
-   IRQ zum Kern aktivieren.
+2. **Distributor:** INTID 33 ist freigegeben und an Kern 0 geleitet, also wird sein
+   Zustand *pending*.
+3. **Redistributor/CPU-Interface:** Die Priorität ist höher als die aktuelle Maske des
+   Kerns, also aktiviert das CPU-Interface IRQ zum Kern.
 4. **Kern:** beendet den aktuellen Befehl, sichert den PC (in `ELR_EL1`) und PSTATE (in
    `SPSR_EL1`), maskiert weitere IRQs und springt an einen festen Offset in der
    **Vektortabelle**, deren Basisadresse der Kernel beim Booten in `VBAR_EL1`
    geschrieben hat. Das ist eine *Exception*, der Mechanismus aus Kapitel A4.
-5. **Einsprungcode des Kernels** (`gic_handle_irq()`): liest `ICC_IAR1_EL1` → bekommt
+5. **Einsprungcode des Kernels** (`gic_handle_irq()`): liest `ICC_IAR1_EL1` und bekommt
    33, und der GIC markiert 33 als *active*. Er schlägt nach, welcher Treiber sich für
    33 registriert hat.
 6. **Handler des Treibers** (`pl011_int()` in `drivers/tty/serial/amba-pl011.c`): liest
    `UARTMIS`, um den Grund zu erfahren, liest `UARTDR`, um das Byte zu holen (der
    RX-FIFO leert sich, die Bedingung verschwindet, die Leitung fällt), schreibt
    `UARTICR` und reicht das Byte an die Terminal-Schicht weiter.
-7. **Ende:** schreibt `ICC_EOIR1_EL1` → Zustand *inactive*. `eret` stellt PC und PSTATE
+7. **Ende:** schreibt `ICC_EOIR1_EL1`, und der Zustand wird wieder *inactive*. `eret` stellt PC und PSTATE
    wieder her, und das unterbrochene Programm läuft weiter, als wäre nichts gewesen.
 
 ### Dasselbe als Timing-Diagramm
@@ -163,8 +163,8 @@ So liest du eine Zeile: Linux' eigene Nummer · Zähler auf CPU0 · Zähler auf 
 welcher Controller · die INTID auf diesem Controller · Level/Edge · der Name des
 Treibers.
 
-- `GICv3 34 Level rtc-pl031`: die RTC, SPI 2 → INTID 34, pegelgesteuert. Genau wie aus
-  dem Device Tree abgeleitet.
+- `GICv3 34 Level rtc-pl031`: die RTC, SPI 2 → INTID 34, pegelgesteuert. Das passt zu
+  dem Wert, der aus dem Device Tree abgeleitet wurde.
 - `GICv3 27 Level arch_timer`: der eingebaute Timer des Kerns, ein PPI (16 + 11). Er
   zählt Hunderte von Ticks pro CPU, weil der Kernel ihn verwendet, um zwischen
   Programmen umzuschalten.
@@ -191,7 +191,7 @@ Hardware Exceptions an EL2 leitet.
 
 Einen Interrupt-Sturm: Nach dem EOI ist die Leitung noch high, also setzt der GIC den
 Interrupt sofort wieder auf pending. Die CPU verbringt ihre gesamte Zeit damit, in den
-Handler einzusteigen, und der Zähler in `/proc/interrupts` schießt in die Höhe. Linux
+Handler einzusteigen, und der Zähler in `/proc/interrupts` steigt schnell an. Linux
 schaltet den Interrupt irgendwann ab („nobody cared“).
 </details>
 

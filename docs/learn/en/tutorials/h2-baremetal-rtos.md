@@ -110,7 +110,7 @@ background unit (516), and only then looks again. **Every piece of work in the l
 adds to every other piece's response time.** One of 40 fast events missed its
 deadline, the one that came at the worst moment.
 
-The super-loop's strengths are real too. 3268 bytes of code, no interrupts, no
+The super-loop has real strengths too: 3268 bytes of code, no interrupts, no
 concurrency bugs, and the most background work of all four designs (64 %). If its
 worst case meets all deadlines, it's the right design.
 
@@ -139,8 +139,8 @@ tb_h2.vhdl:168:5:@2354275ns:(report note): PASS
 The average got better (624 instead of 716), because the background no longer delays
 anything. The worst case didn't: **2 misses**. A RISC-V CPU disables interrupts while
 it's in a trap handler, as you saw in C3. While the handler does the 3036 cycles of
-slow work, the fast event's interrupt waits. The minimum also went up, from 191 to 292:
-entering the handler (saving registers, as in C3) costs about 300 cycles before your
+slow work, the fast event's interrupt waits. The minimum also went up, from 191 to 292.
+Entering the handler (saving registers, as in C3) costs about 300 cycles before your
 code runs.
 
 That's the classic rule **keep interrupt handlers short**. A long handler blocks every
@@ -167,7 +167,7 @@ tb_h2.vhdl:163:5:@2277745ns:(report note): background: 259 units in 219814 cycle
 tb_h2.vhdl:168:5:@2277745ns:(report note): PASS
 ```
 
-**Fast: 320 to 529 cycles, every deadline met**, with a narrow spread: the answer
+**Fast: 320 to 529 cycles, every deadline met**, with a narrow spread. The answer
 no longer depends on what the rest of the program is doing. The slow event pays
 instead. Its worst case grew from 3584 to 4922, because the flag has to wait until the
 main loop finishes its current background unit.
@@ -198,7 +198,7 @@ static void bg(void *arg)   { while (1) bg_unit(); }       /* priority 1 */
 
 The interrupt handler only **notifies** a task (`vTaskNotifyGiveFromISR`). If the
 notified task has a higher priority than the one that was interrupted, FreeRTOS switches
-to it before the handler returns (`portYIELD_FROM_ISR`): that's **preemption**. The
+to it before the handler returns (`portYIELD_FROM_ISR`). That's **preemption**. The
 FreeRTOS scheduler always runs the highest-priority task that's ready. A 1 ms tick
 (the CLINT timer from C3) drives its time keeping.
 
@@ -227,7 +227,7 @@ About **1300 cycles to wake a task**: save 31 registers, find the source, mark t
 ready, pick the highest priority, restore the task's 31 registers, return through the
 API. Then about **1200 more when the task blocks again**, because blocking is a trap of
 its own (`ecall`). On a slow event, every fast event that comes during its 3000 cycles
-of work costs it about 2500 cycles more: that's the 9664.
+of work costs it about 2500 cycles more. That's the 9664.
 
 The memory price, from `make size`:
 
@@ -272,7 +272,7 @@ processing deferred.
 ## Step 6 · Predict: a background job you can't split
 
 So far the background came in 516-cycle units, and in steps 1 and 3 the loop could
-look for work between them. Real background jobs aren't always that polite: a
+look for work between them. Real background jobs can't always be split that way: a
 compression, a flash erase, a library call that takes 200 µs. Make one unit 20000
 cycles. What happens to the fast and the slow event in the super-loop, in
 foreground/background, and with FreeRTOS? Write down your guess, then:
@@ -309,7 +309,7 @@ slow events: 11 done, max 9793 cycles from request to answer
   **preempts** the background job in the middle of its unit.
 </details>
 
-This is what an RTOS really buys. With fixed-priority preemption, a task's response
+This is what an RTOS gives you. With fixed-priority preemption, a task's response
 time depends on the tasks **above** it, not on the ones below. You can add, grow or
 rewrite background work without touching the timing of the urgent jobs. In bare metal
 every new piece of work is a new term in everyone's worst case.
@@ -372,7 +372,7 @@ problem and brings its own price.
 
 ## Where you meet this
 
-- **Versal RPU** (Cortex-R5F): this is where bare metal and an RTOS live on Versal. AMD's
+- **Versal RPU** (Cortex-R5F): this is where bare metal and an RTOS run on Versal. AMD's
   Vitis platform has "standalone" (bare-metal) libraries and a FreeRTOS BSP, for the RPU
   and the APU (FreeRTOS is not supported on the Gen 2 Prime and AI Edge devices). H1's TCM is how such code gets a fixed memory latency to go with fixed
   priorities.
@@ -418,7 +418,7 @@ handler (steps 3 and 5), or use an RTOS with the sensor at higher priority (step
 <details>
 <summary>2. Why did the fast event in step 2 sometimes wait over 3000 cycles, although it has its own interrupt?</summary>
 
-Because the CPU doesn't take an interrupt while it's in a trap handler: on RISC-V, trap
+Because the CPU doesn't take an interrupt while it's in a trap handler. On RISC-V, trap
 entry clears `mstatus.MIE`, and `mret` sets it again. The slow event's handler ran for
 3036 cycles, and the fast event's interrupt stayed pending until it returned. Nested
 interrupts (re-enabling MIE inside a handler) are possible, but they need care with the
@@ -431,7 +431,7 @@ stack and with shared data. Keeping handlers short is simpler.
 For step 6: preemption makes each task's timing independent of lower-priority work, so
 a system can grow without re-analysing everything. And for structure: each job is a
 sequential function that blocks while it waits, instead of a state machine inside one
-loop. Step 5 shows the latency doesn't have to suffer: put the urgent part in the
+loop. Step 5 shows the latency can stay low: put the urgent part in the
 handler.
 </details>
 

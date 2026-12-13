@@ -2,11 +2,11 @@
 
 **English:** [README.md](README.md)
 
-Dieser Lernpfad vermittelt das Thema dieses Repositorys (den **Xen-Hypervisor auf
-Arm/Versal**, mit **Embedded Linux** als dom0 und als Gäste) für jemanden, der IP-Cores
-in VHDL entwickelt, aber noch nicht auf der Prozessorseite gearbeitet hat. Er beginnt bei
-„Was macht eine CPU?“ und baut Mechanismus für Mechanismus auf, bis Xen als ganz normales
-Programm verständlich wird, das genau diese Mechanismen nutzt.
+Das Thema dieses Repositorys ist der Xen-Hypervisor auf Arm/Versal, mit Embedded Linux
+als dom0 und als Gäste. Dieser Lernpfad vermittelt es jemandem, der IP-Cores in VHDL
+entwickelt, aber noch nicht auf der Prozessorseite gearbeitet hat. Er beginnt bei „Was
+macht eine CPU?“ und baut Mechanismus für Mechanismus auf, bis Xen als normales Programm
+verständlich wird, das diese Mechanismen nutzt.
 
 Er folgt dem [Diátaxis](https://diataxis.fr/)-Framework: vier Dokumentarten für vier
 verschiedene Bedürfnisse.

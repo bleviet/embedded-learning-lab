@@ -5,7 +5,7 @@
 > **Weiter:** [A1 · Was eine CPU ist](a1-was-eine-cpu-ist.md), oder jedes Kapitel, auf das die Übersicht unten zeigt.
 
 Single Core, Interrupts, Cache, Bare Metal, RTOS, U-Boot, Multicore, Hypervisor: In einem
-Datenblatt sieht das aus wie eine Liste von Features. In Wirklichkeit ist es eine Kette
+Datenblatt sieht das aus wie eine Liste von Features. Es ist aber eine Kette
 von **Antworten auf Probleme**, und fast jede Antwort hat das nächste Problem erzeugt.
 
 Das kennst du aus dem Hardware-Design. Du fügst ein Pipeline-Register ein, um das Timing
@@ -27,8 +27,8 @@ Nach diesem Kapitel weißt du für jedes Konzept:
 ![Jede Lösung erzeugt das nächste Problem](../../img/de/h0-chain.drawio.svg)
 
 Lies Zeile für Zeile: ein Problem (rot), die Lösung mit ihren ersten Beispielen (blau)
-und was die Lösung kostet (gelb). Ein roter Pfeil heißt: Dieser Preis wurde zum nächsten
-Problem. Ein gestricheltes Problem kam von außen: neue Technik, Physik oder ein neuer
+und was die Lösung kostet (gelb). Ein roter Pfeil heißt, dass dieser Preis zum nächsten
+Problem wurde. Ein gestricheltes Problem kam von außen: neue Technik, Physik oder ein neuer
 Markt.
 
 Die Jahreszahlen zeigen, wann eine Idee zuerst auftauchte, nicht wann sie verbreitet
@@ -57,7 +57,7 @@ gebaut: `firmware.hex` ist das gespeicherte Programm.
 
 **Problem.** Ein Programm, das auf ein Gerät wartet, muss *pollen*: ein Status-Bit lesen,
 immer wieder. Das ist die Warteschleife, die du in VHDL nie schreiben würdest, weil die
-Hardware einfach ein Signal setzen kann.
+Hardware ein Signal setzen kann.
 
 **Idee.** Genau das: Das Gerät setzt ein Signal, die CPU unterbricht, was sie tut, führt
 einen Handler aus und macht dann weiter. Die UNIVAC 1103 (1953) wird oft als erster
@@ -114,8 +114,8 @@ Privilegstufe gesehen: `mcause`, `mepc`, `mtvec`.
 ## 6. Cache (1965–1969)
 
 **Problem.** Die Logik wurde viel rascher schneller als der Speicher. Eine CPU, die bei jedem
-Zugriff auf den Hauptspeicher wartet, läuft mit der Geschwindigkeit des Speichers. (1995
-gaben Wulf und McKee dem Problem seinen bleibenden Namen: die *Memory Wall*.)
+Zugriff auf den Hauptspeicher wartet, läuft mit der Geschwindigkeit des Speichers. 1995
+gaben Wulf und McKee dem Problem seinen bleibenden Namen: die *Memory Wall*.
 
 **Idee.** Eine kleine, schnelle Kopie des zuletzt benutzten Speichers halten, weil
 Programme dieselben Daten und benachbarte Adressen gern wiederverwenden. Maurice Wilkes
@@ -125,7 +125,7 @@ kommerzieller Rechner mit Cache. In deinen Designs ist es der BRAM-Puffer vor de
 plus die Logik, die entscheidet, was drin bleibt.
 
 **Preis.** Zwei neue Probleme. Eine Kopie kann vom Original abweichen, zum Beispiel wenn
-eine DMA-Engine oder ein anderer Kern den Speicher beschreibt: Das ist *Kohärenz*. Und
+eine DMA-Engine oder ein anderer Kern den Speicher beschreibt. Das ist *Kohärenz*. Und
 die Dauer eines Zugriffs hängt jetzt davon ab, was vorher passiert ist; das macht das
 Timing im schlechtesten Fall schwer vorhersagbar.
 
@@ -273,7 +273,7 @@ gegeben.
 
 ## 13. Drei Züge, die immer wiederkommen
 
-Schau dir die Lösungen noch einmal an: Die meisten sind einer von drei Zügen, und jeder
+Schau dir die Lösungen noch einmal an. Die meisten sind einer von drei Zügen, und jeder
 Zug hat einen typischen Preis.
 
 | Zug | Beispiele | Typischer Preis |
@@ -355,7 +355,7 @@ der man vertrauen muss.
 
 Die Motorsteuerung in einen Timer-Interrupt-Handler verlegen (§3), damit sie pünktlich
 läuft und die Schleife den Rest erledigt. Oder ein RTOS (§8) mit einer Motor-Task hoher
-Priorität. Eine dritte, sehr FPGA-typische Antwort: die Motorsteuerung als Hardware-Block
+Priorität. Eine dritte, FPGA-typische Antwort: die Motorsteuerung als Hardware-Block
 in die PL verlegen (§12).
 </details>
 
