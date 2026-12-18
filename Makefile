@@ -8,7 +8,7 @@ TUI     := $(UV) run --quiet --project tui xenlab-tui
 STAGES  ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 lab-c3 lab-h1 lab-h2 lab-h3 lab-h4 clean distclean
+.PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 lab-c3 lab-h1 lab-h2 lab-h3 lab-h4 site site-serve clean distclean
 
 help: ## list targets
 	@printf '\n  \033[1;35membedded-learning-lab\033[0m — Xen hypervisor lab on QEMU\n\n'
@@ -58,6 +58,11 @@ lab-h3: ## learning lab H3: two cores on NEORV32 (PROG=fw/speedup.c, fw/race.c, 
 	@$(MAKE) --no-print-directory -C docs/learn/examples/h3-multicore run $(if $(PROG),PROG=$(PROG)) $(if $(CACHES),CACHES=$(CACHES))
 lab-h4: ## learning lab H4: a small hypervisor on NEORV32 (PROG=fw/two.c, fw/isolate.c, fw/device.c or fw/vtime.c)
 	@$(MAKE) --no-print-directory -C docs/learn/examples/h4-hypervisor run $(if $(PROG),PROG=$(PROG))
+
+site: ## build the interactive learning website from docs/learn/*.md into work/site/
+	@$(UV) run --quiet docs/learn/tools/site.py
+site-serve: ## build the website, serve it on http://127.0.0.1:8000 and rebuild when a file changes (PORT=8000)
+	@$(UV) run --quiet docs/learn/tools/site.py --serve $(if $(PORT),--port $(PORT))
 
 clean: ## remove build trees and outputs (keeps downloads, sources, logs)
 	rm -rf work/build work/out

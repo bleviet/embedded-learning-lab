@@ -1,0 +1,388 @@
+/* Behaviour of the learning website. No content lives here: everything is derived from
+   what tools/site.py rendered out of the Markdown. Progress is kept in localStorage,
+   keyed by chapter id (a1, h2, ...), so English and German share it. */
+(() => {
+  "use strict";
+  const body = document.body;
+  const lang = body.dataset.lang, root = body.dataset.root, cid = body.dataset.cid;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const el = (tag, attrs = {}, ...kids) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") node.className = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    }
+    node.append(...kids);
+    return node;
+  };
+  const T = {
+    en: {
+      copy: "Copy", copied: "Copied", stepDone: "Done", stepTodo: "Mark step done",
+      knew: "I knew it", again: "Review again", graded: "How did you do?", score: "known",
+      mark: "Mark chapter as done", marked: "Chapter done ✓", markHint: "Finished reading? Your progress is stored in this browser only.",
+      resume: "Continue where you left off", start: "Start with", go: "Open",
+      cards: "Practise with flashcards", reveal: "Show meaning", world: "Closest thing in your world",
+      left: "left", allKnown: "All terms known. Well done.", close: "Close", none: "Nothing found.",
+      play: "Play", pause: "Pause", restart: "Restart", speed: "Speed", reset: "Reset progress",
+      resetAsk: "Delete all stored progress (chapters, steps, self-checks)?",
+    },
+    de: {
+      copy: "Kopieren", copied: "Kopiert", stepDone: "Erledigt", stepTodo: "Schritt abhaken",
+      knew: "Gewusst", again: "Nochmal ansehen", graded: "Wie lief es?", score: "gewusst",
+      mark: "Kapitel als erledigt markieren", marked: "Kapitel erledigt ✓", markHint: "Fertig gelesen? Dein Fortschritt wird nur in diesem Browser gespeichert.",
+      resume: "Dort weitermachen, wo du aufgehört hast", start: "Beginne mit", go: "Öffnen",
+      cards: "Mit Karteikarten üben", reveal: "Bedeutung zeigen", world: "Am nächsten in deiner Welt",
+      left: "übrig", allKnown: "Alle Begriffe gewusst. Gut gemacht.", close: "Schließen", none: "Nichts gefunden.",
+      play: "Abspielen", pause: "Pause", restart: "Von vorn", speed: "Tempo", reset: "Fortschritt zurücksetzen",
+      resetAsk: "Den gesamten gespeicherten Fortschritt (Kapitel, Schritte, Selbsttests) löschen?",
+    },
+  }[lang];
+
+  /* ------------------------------------------------------------------ state */
+  const KEY = "ell:progress";
+  let state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
+  for (const k of ["done", "steps", "quiz"]) state[k] ||= {};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ } };
+  try { localStorage.setItem("ell:lang", lang); } catch { /* ignore */ }
+
+  function paintProgress() {
+    $$("a[data-cid]").forEach(a => a.classList.toggle("done", !!state.done[a.dataset.cid]));
+    const meter = $(".meter");
+    if (!meter) return;
+    const ids = new Set($$(".sidebar a[data-cid]").map(a => a.dataset.cid));
+    const n = [...ids].filter(id => state.done[id]).length;
+    $("b", meter).textContent = n;
+    $(".bar i", meter).style.width = (ids.size ? 100 * n / ids.size : 0) + "%";
+  }
+
+  /* -------------------------------------------------------------- top bar */
+  $("#theme").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("ell:theme", next); } catch { /* ignore */ }
+  });
+  $("#menu").addEventListener("click", () => body.classList.toggle("nav-open"));
+  $("main").addEventListener("click", () => body.classList.remove("nav-open"));
+  $(".sidebar a.active")?.scrollIntoView({ block: "center" });
+  const readbar = $(".readbar i");
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    readbar.style.width = (max > 0 ? 100 * scrollY / max : 0) + "%";
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* --------------------------------------------------- table of contents */
+  const tocLinks = new Map($$(".toc a").map(a => [decodeURIComponent(a.hash.slice(1)), a]));
+  if (tocLinks.size) {
+    const heads = $$(".prose h2, .prose h3").filter(h => tocLinks.has(h.id));
+    const spy = () => {
+      let cur = heads[0];
+      for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h;
+      tocLinks.forEach((a, id) => a.classList.toggle("here", cur && id === cur.id));
+    };
+    addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+
+  /* ----------------------------------------------------------- code copy */
+  $$(".prose pre").forEach(pre => {
+    const btn = el("button", { class: "copy", type: "button" }, T.copy);
+    btn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText($("code", pre).textContent);
+      btn.textContent = T.copied;
+      setTimeout(() => (btn.textContent = T.copy), 1200);
+    });
+    pre.append(btn);
+  });
+
+  /* ------------------------------------------------------- tutorial steps */
+  const steps = $$(".prose h2").filter(h => /^(Step|Schritt)\s+\d+/.test(h.textContent));
+  const stepState = () => (state.steps[cid] ||= {});
+  function paintSteps() {
+    const st = stepState();
+    steps.forEach((h, i) => {
+      const on = !!st[i];
+      const btn = $(".stepbox", h);
+      btn.setAttribute("aria-pressed", on);
+      btn.textContent = on ? "✓ " + T.stepDone : T.stepTodo;
+      tocLinks.get(h.id)?.classList.toggle("checked", on);
+    });
+  }
+  if (cid && steps.length) {
+    steps.forEach((h, i) => {
+      h.prepend(el("button", {
+        class: "stepbox", type: "button",
+        onclick: () => {
+          const st = stepState();
+          st[i] = !st[i];
+          if (steps.every((_, j) => st[j])) setDone(true);
+          save(); paintSteps();
+        },
+      }));
+    });
+    paintSteps();
+  }
+
+  /* ---------------------------------------------------------- self-check */
+  const quizzes = $$(".prose details").filter(d => /^\s*\d+\./.test($("summary", d)?.textContent || ""));
+  if (cid && quizzes.length) {
+    const qs = () => (state.quiz[cid] ||= {});
+    const score = el("div", { class: "score" }, el("div", { class: "bar" }, el("i")), el("span"));
+    quizzes[0].before(score);
+    const paint = () => {
+      const st = qs();
+      quizzes.forEach((d, i) => {
+        d.classList.toggle("ok", st[i] === "ok");
+        d.classList.toggle("again", st[i] === "again");
+        $$(".grade button", d).forEach(b => b.setAttribute("aria-pressed", b.className === st[i]));
+      });
+      const n = quizzes.filter((_, i) => st[i] === "ok").length;
+      $("span", score).textContent = `${n} / ${quizzes.length} ${T.score}`;
+      $("i", score).style.width = 100 * n / quizzes.length + "%";
+    };
+    quizzes.forEach((d, i) => {
+      d.classList.add("quiz");
+      const grade = v => () => { const st = qs(); st[i] = st[i] === v ? undefined : v; save(); paint(); };
+      d.append(el("div", { class: "grade" }, T.graded,
+        el("button", { class: "ok", type: "button", onclick: grade("ok") }, T.knew),
+        el("button", { class: "again", type: "button", onclick: grade("again") }, T.again)));
+    });
+    paint();
+  }
+
+  /* ------------------------------------------------------ chapter done */
+  const slot = $(".done-slot");
+  let doneBtn;
+  function setDone(on) {
+    if (on) state.done[cid] = true; else delete state.done[cid];
+    save(); paintProgress();
+    if (doneBtn) {
+      doneBtn.setAttribute("aria-pressed", on);
+      doneBtn.textContent = on ? T.marked : T.mark;
+    }
+  }
+  if (cid && slot) {
+    doneBtn = el("button", { class: "btn primary", type: "button", onclick: () => setDone(!state.done[cid]) });
+    slot.append(el("p", {}, T.markHint), doneBtn);
+    setDone(!!state.done[cid]);
+    state.last = { cid, url: body.dataset.self.replace(/^[a-z]{2}\//, ""), label: body.dataset.label };
+    save();
+  }
+  paintProgress();
+
+  /* ------------------------------------------------- home: resume + cards */
+  if (body.dataset.kind === "home") {
+    const first = $(".sidebar a[data-cid]");
+    const todo = $$(".sidebar a[data-cid]").find(a => !state.done[a.dataset.cid]);
+    const last = state.last && $(`.sidebar a[data-cid="${state.last.cid}"]`);
+    const target = last && !state.done[state.last.cid] ? last : todo;
+    if (target) {
+      const started = Object.keys(state.done).length || last;
+      $(".prose h1").after(el("div", { class: "resume" },
+        el("span", {}, el("small", {}, started ? T.resume : T.start), [...target.children].map(s => s.textContent).join(" · ")),
+        el("a", { class: "btn primary", href: target.href }, T.go)));
+    }
+    const table = $("table.glossary");
+    if (table) table.before(el("p", {}, el("button", { class: "btn", type: "button", onclick: flashcards }, "▶ " + T.cards)));
+    $(".prose").append(el("p", {}, el("button", {
+      class: "btn", type: "button",
+      onclick: () => { if (confirm(T.resetAsk)) { localStorage.removeItem(KEY); location.reload(); } },
+    }, T.reset)));
+  }
+
+  function overlay(cls, onClose) {
+    const box = el("div", { class: "overlay " + cls, role: "dialog", "aria-modal": "true" });
+    const close = () => { box.remove(); removeEventListener("keydown", key); onClose?.(); };
+    const key = e => { if (e.key === "Escape") close(); };
+    addEventListener("keydown", key);
+    box.addEventListener("click", e => { if (e.target === box) close(); });
+    document.body.append(box);
+    return { box, close };
+  }
+
+  function flashcards() {
+    const G = window.GLOSSARY || {};
+    let deck = Object.keys(G).sort(() => Math.random() - 0.5);
+    const { box, close } = overlay("");
+    const card = el("div", { class: "cards" });
+    box.append(card);
+    const show = () => {
+      if (!deck.length) {
+        card.replaceChildren(el("h3", {}, T.allKnown), el("button", { class: "btn primary", onclick: close }, T.close));
+        $("button", card).focus();
+        return;
+      }
+      const t = G[deck[0]];
+      const back = el("div", { class: "back" });
+      const reveal = el("button", { class: "btn primary", type: "button" }, T.reveal);
+      const row = el("div", { class: "row" }, reveal, el("button", { class: "btn", type: "button", onclick: close }, T.close));
+      reveal.addEventListener("click", () => {
+        back.innerHTML = `<p>${t.m}</p>` + (t.l ? `<p class="like"><small>${T.world}</small><br>${t.l}</p>` : "");
+        const next = knew => () => { const k = deck.shift(); if (!knew) deck.push(k); show(); };
+        reveal.replaceWith(
+          el("button", { class: "btn primary", type: "button", onclick: next(true) }, T.knew),
+          el("button", { class: "btn", type: "button", onclick: next(false) }, T.again));
+        $("button", row).focus();
+      });
+      card.replaceChildren(el("div", { class: "count" }, `${deck.length} ${T.left}`), el("h3", {}, t.n), back, row);
+      reveal.focus();
+    };
+    show();
+  }
+
+  /* ------------------------------------------------------ glossary pop-up */
+  let pop;
+  const hidePop = () => { pop?.remove(); pop = null; };
+  function showPop(span) {
+    const t = (window.GLOSSARY || {})[span.dataset.term];
+    if (!t) return;
+    hidePop();
+    pop = el("div", { class: "pop", role: "tooltip" });
+    pop.innerHTML = `<b>${t.n}</b>${t.m}` + (t.l ? `<div class="like"><span>${T.world}</span>${t.l}</div>` : "");
+    document.body.append(pop);
+    const r = span.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8));
+    const below = r.bottom + pop.offsetHeight + 12 < innerHeight;
+    pop.style.left = left + scrollX + "px";
+    pop.style.top = (below ? r.bottom + 6 : r.top - pop.offsetHeight - 6) + scrollY + "px";
+  }
+  $$(".term").forEach(span => {
+    span.addEventListener("mouseenter", () => showPop(span));
+    span.addEventListener("mouseleave", hidePop);
+    span.addEventListener("focus", () => showPop(span));
+    span.addEventListener("blur", hidePop);
+    span.addEventListener("click", e => { e.stopPropagation(); showPop(span); });
+  });
+  document.addEventListener("click", hidePop);
+
+  /* ------------------------------------------------------- diagram viewer */
+  $$("figure.diagram").forEach(fig => fig.addEventListener("click", () => {
+    const src = $("img", fig);
+    let s = 1, x = 0, y = 0, drag = null;
+    const { box, close } = overlay("viewer");
+    const img = el("img", { src: src.src, alt: src.alt, draggable: "false" });
+    const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${s})`; };
+    const zoom = (f, cx, cy) => {
+      const r = img.getBoundingClientRect();
+      const n = Math.min(12, Math.max(0.5, s * f));
+      x -= (cx - r.left) * (n / s - 1); y -= (cy - r.top) * (n / s - 1); s = n; apply();
+    };
+    const mid = f => () => zoom(f, innerWidth / 2, innerHeight / 2);
+    box.append(img, el("div", { class: "tools" },
+      el("button", { title: "+", onclick: mid(1.4) }, "+"),
+      el("button", { title: "−", onclick: mid(1 / 1.4) }, "−"),
+      el("button", { title: "1:1", onclick: () => { s = 1; x = y = 0; apply(); } }, "⟲"),
+      el("button", { title: T.close, onclick: close }, "✕")));
+    box.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
+    box.addEventListener("pointerdown", e => {
+      if (e.target.closest(".tools")) return;
+      drag = { px: e.clientX, py: e.clientY, x, y, moved: false };
+      box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener("pointermove", e => {
+      if (!drag) return;
+      x = drag.x + e.clientX - drag.px; y = drag.y + e.clientY - drag.py;
+      if (Math.abs(e.clientX - drag.px) + Math.abs(e.clientY - drag.py) > 4) drag.moved = true;
+      apply();
+    });
+    box.addEventListener("pointerup", () => { setTimeout(() => (drag = null)); });
+    box.addEventListener("click", e => { if (drag?.moved) e.stopImmediatePropagation(); }, true);
+  }));
+
+  /* ----------------------------------------------------- animation player */
+  $$("figure.anim").forEach(fig => {
+    const svg = $("svg", fig), dur = parseFloat(fig.dataset.dur);
+    if (!svg || !dur || !svg.pauseAnimations) return;
+    let t = 0, speed = 1, playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, visible = true, prev = null;
+    const play = el("button", { type: "button" });
+    const range = el("input", { type: "range", min: 0, max: dur, step: 0.05, value: 0, "aria-label": "Time" });
+    const out = el("output");
+    const sel = el("select", { "aria-label": T.speed }, ...[0.25, 0.5, 1, 2].map(v => el("option", { value: v }, v + "×")));
+    sel.value = "1";
+    const paint = () => {
+      svg.setCurrentTime(t);
+      range.value = t;
+      out.textContent = `${t.toFixed(1)} / ${dur.toFixed(0)} s`;
+      play.textContent = playing ? "❚❚" : "▶";
+      play.title = playing ? T.pause : T.play;
+      play.setAttribute("aria-label", play.title);
+    };
+    const tick = now => {
+      if (playing && visible && prev !== null) { t = (t + (now - prev) / 1000 * speed) % dur; paint(); }
+      prev = now;
+      requestAnimationFrame(tick);
+    };
+    play.addEventListener("click", () => { playing = !playing; paint(); });
+    range.addEventListener("input", () => { playing = false; t = +range.value; paint(); });
+    sel.addEventListener("change", () => { speed = +sel.value; });
+    const restart = el("button", { type: "button", title: T.restart, "aria-label": T.restart, onclick: () => { t = 0; paint(); } }, "⏮");
+    $(".anim-ctl", fig).append(play, restart, range, out, sel);
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(fig);
+    svg.pauseAnimations();
+    paint();
+    requestAnimationFrame(tick);
+  });
+
+  /* ---------------------------------------------------------------- search */
+  const q = $("#q"), hits = $("#hits");
+  let index = null, sel = -1;
+  const load = () => index ? Promise.resolve() : new Promise(done => {
+    const s = el("script", { src: `${root}assets/search-${lang}.js` });
+    s.onload = () => { index = window.SEARCH.map(e => ({ ...e, lh: e.h.toLowerCase(), lt: e.t.toLowerCase() })); done(); };
+    document.head.append(s);
+  });
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const markUp = (s, words) => words.reduce((acc, w) =>
+    acc.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), m => `\u0001${m}\u0002`), s);
+  const fin = s => esc(s).replaceAll("\u0001", "<mark>").replaceAll("\u0002", "</mark>");
+  function run() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+    sel = -1;
+    if (!words.length) { hits.hidden = true; return; }
+    const found = [];
+    for (const e of index) {
+      let score = 0;
+      for (const w of words) {
+        const inH = e.lh.includes(w), at = e.lt.indexOf(w);
+        if (!inH && at < 0) { score = 0; break; }
+        score += (inH ? 10 : 0) + (at >= 0 ? 1 + Math.min(4, e.lt.split(w).length - 1) : 0);
+      }
+      if (score && words.length > 1) {
+        const phrase = words.join(" ");
+        score += (e.lh.includes(phrase) ? 30 : 0) + (e.lt.includes(phrase) ? 8 : 0);
+      }
+      if (score) found.push([score, e]);
+    }
+    found.sort((a, b) => b[0] - a[0]);
+    hits.innerHTML = found.slice(0, 12).map(([, e]) => {
+      const at = Math.max(0, e.lt.indexOf(words[0]) - 40);
+      const snip = (at ? "… " : "") + e.t.slice(at, at + 130);
+      return `<a href="${root}${esc(e.u)}"><small>${esc(e.p)}</small>${fin(markUp(e.h, words))}` +
+             `<span class="snip">${fin(markUp(snip, words))}</span></a>`;
+    }).join("") || `<p>${T.none}</p>`;
+    hits.hidden = false;
+  }
+  q.addEventListener("focus", load);
+  q.addEventListener("input", () => load().then(run));
+  q.addEventListener("keydown", e => {
+    const links = $$("a", hits);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!links.length) return;
+      sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length;
+      links.forEach((a, i) => a.classList.toggle("sel", i === sel));
+      links[sel].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && links.length) {
+      location.href = links[Math.max(0, sel)].href;
+    } else if (e.key === "Escape") { q.value = ""; hits.hidden = true; q.blur(); }
+  });
+  document.addEventListener("click", e => { if (!e.target.closest(".search")) hits.hidden = true; });
+  addEventListener("keydown", e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if ((e.key === "/" && !typing) || (e.key === "k" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); q.focus(); q.select(); }
+  });
+})();

@@ -110,6 +110,13 @@ Alle externen Quellen sind mit ihrer jeweiligen Prüfmethode in
 - **Animationen** (`anim-*.svg`) sind reine SVGs mit SMIL-Animation. Sie laufen in jedem
   Browser, in der Markdown-Vorschau von VS Code und auf GitHub. Erzeugt von
   [`tools/animations.py`](tools/animations.py).
+- Die **Website** wird von [`tools/site.py`](tools/site.py) aus diesen Markdown-Dateien
+  gebaut: `make site` schreibt sie nach `work/site/`, `make site-serve` liefert sie
+  zusätzlich aus und baut neu, sobald sich eine Datei ändert. Das Markdown bleibt die
+  einzige Quelle. Die Website ergänzt Fortschrittsanzeige, Schritt-Checklisten,
+  Selbsttest-Karten (aus den Fragen unter „Prüfe dein Verständnis“), Glossar-Pop-ups und
+  Karteikarten (aus der Tabelle oben), einen Player für die Animationen, eine
+  Diagrammansicht mit Zoom und eine Suche.
 - **Konsolenausgaben** in den Kapiteln sind echte Ausgaben dieses Labs, aufgezeichnet am
   08.12.2026.
 - Das **Bare-Metal-Beispiel** liegt in [`examples/bare-metal-uart/`](examples/bare-metal-uart/).
