@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # =============================================================================
-#  scripts/lib/common.sh — shared helpers for every embedded-learning-lab script
+#  scripts/lib/common.sh: shared helpers for every embedded-learning-lab script
 #
 #  Provides
 #    * colored, timestamped console output        info / warn / error / success
@@ -182,7 +182,7 @@ step() { # step <title> <command|function> [args...]
   local t0; t0=$(now_us)
   (( XL_TTY )) || _out "$(_ts) $tag ${C_CYN}▶${C_RST} $title"
 
-  # NOTE: no `|| rc=$?` here — that would disable `set -e` inside the step body.
+  # NOTE: no `|| rc=$?` here. That would disable `set -e` inside the step body.
   _xl_run_child "$log" "$tag" "$title" "$t0" "$@"
   local rc=$_XL_RC
   local dur=$(( $(now_us) - t0 )) st

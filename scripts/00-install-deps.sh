@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  00-install-deps.sh — install the host packages (Ubuntu/Debian, needs sudo)
+#  00-install-deps.sh: install the host packages (Ubuntu/Debian, needs sudo)
 #  Run it in your own terminal, because sudo will ask for your password:
 #     make deps
 # =============================================================================
@@ -39,7 +39,7 @@ apt_install() {
 
 check_uv() {
   if command -v uv >/dev/null; then uv --version; return 0; fi
-  echo "uv not found — install it (no root needed):"
+  echo "uv not found. Install it (no root needed):"
   echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"
   return 1
 }

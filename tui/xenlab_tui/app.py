@@ -1,4 +1,4 @@
-"""xenlab-tui — watch an embedded-learning-lab build live.
+"""xenlab-tui: watch an embedded-learning-lab build live.
 
     left  : stages and steps (status, duration, error count)
     right : output of the selected step, vim navigation, errors highlighted
@@ -317,7 +317,7 @@ class XenLabTUI(App):
         t = Text(no_wrap=True)
         t.append(" embedded-learning-lab ", style="bold reverse magenta")
         if m is None:
-            t.append("  no run yet — start one with ", style="grey62")
+            t.append("  no run yet. Start one with ", style="grey62")
             t.append("make tui", style="bold")
             t.append(" or ", style="grey62")
             t.append("make all", style="bold")
@@ -544,7 +544,7 @@ def main() -> None:
     app.run()
     m = app.model
     if m is not None and m.alive:
-        print(f"build still running in the background (pid {m.pid}) — re-attach with: make watch")
+        print(f"build still running in the background (pid {m.pid}). Re-attach with: make watch")
     elif m is not None:
         print(f"run {m.run_id}: {m.status}   logs: {m.run_dir}")
     sys.exit(0)

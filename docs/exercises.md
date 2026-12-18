@@ -39,7 +39,7 @@ Commands prefixed with `[dom0]` run inside the emulated dom0.
 ## 5. Scheduling (important for real-time on Versal)
 
 1. `xl cpupool-list`, `xl sched-credit2`.
-2. Create a cpupool with the `null` scheduler on CPUs 2-3 and move a guest into it
+2. Create a cpupool with the `null` scheduler on CPUs 2 and 3 and move a guest into it
    (`xl cpupool-create`, `xl cpupool-cpu-remove`, `xl cpupool-migrate`).
 3. Try `sched=null` and `vwfi=native` in `XEN_EXTRA_CMD`, then `make boot`.
    These are the usual settings for low-latency Versal designs.

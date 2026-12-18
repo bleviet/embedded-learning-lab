@@ -37,7 +37,7 @@ make size PROG=fw/rtos.c                        # code and RAM · Code und RAM
 | `fw/superloop.c` | step 1 · Schritt 1 |
 | `fw/irq.c` | step 2: all work in the interrupt handler · alles im Interrupt-Handler |
 | `fw/defer.c` | step 3: foreground/background |
-| `fw/rtos.c` | steps 4–7: FreeRTOS, `-DANSWER_IN_ISR`, `-DSWAP_PRIO` · Schritte 4–7 |
+| `fw/rtos.c` | steps 4 to 7: FreeRTOS, `-DANSWER_IN_ISR`, `-DSWAP_PRIO` · Schritte 4 bis 7 |
 | `fw/rtos/FreeRTOSConfig.h` | FreeRTOS configuration, derived from NEORV32's `sw/example/freeRTOS` · abgeleitet aus NEORV32 |
 | `fw/rtos/freertos_risc_v_chip_specific_extensions.h` | from NEORV32's FreeRTOS example (MIT) · aus dem FreeRTOS-Beispiel von NEORV32 |
 

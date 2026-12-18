@@ -52,4 +52,4 @@ if ip link show eth0 >/dev/null 2>&1; then
     ip link set xenbr0 up
     udhcpc -i xenbr0 -b -q >/dev/null 2>&1
 fi
-say "done — dom0 is ready"
+say "done, dom0 is ready"

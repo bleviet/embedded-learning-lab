@@ -1,4 +1,4 @@
-# embedded-learning-lab — Xen / dom0 / domU on an emulated Arm64 board (QEMU)
+# embedded-learning-lab: Xen / dom0 / domU on an emulated Arm64 board (QEMU)
 # `make` alone lists the targets. Every target is a thin wrapper around scripts/.
 
 SHELL   := /bin/bash
@@ -11,7 +11,7 @@ STAGES  ?=
 .PHONY: help deps fetch xen linux rootfs boot all tui watch run run-dom0less test lab-c1 lab-c2 lab-c3 lab-h1 lab-h2 lab-h3 lab-h4 site site-serve clean distclean
 
 help: ## list targets
-	@printf '\n  \033[1;35membedded-learning-lab\033[0m — Xen hypervisor lab on QEMU\n\n'
+	@printf '\n  \033[1;35membedded-learning-lab\033[0m: Xen hypervisor lab on QEMU\n\n'
 	@awk 'BEGIN{FS=":.*## "} /^[a-z0-9-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf '\n  first time:  make deps && make tui && make run\n\n'
 

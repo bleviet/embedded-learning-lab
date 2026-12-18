@@ -1,4 +1,4 @@
-# busybox init for dom0 — deliberately tiny so every boot step is visible
+# busybox init for dom0, deliberately tiny so every boot step is visible
 ::sysinit:/etc/xenlab/rc.sysinit
 hvc0::respawn:/sbin/getty -n -l /etc/xenlab/autologin 0 hvc0 vt100
 ::ctrlaltdel:/sbin/reboot

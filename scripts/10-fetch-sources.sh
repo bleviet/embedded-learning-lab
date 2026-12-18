@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  10-fetch-sources.sh — download and verify all sources (cached in work/)
+#  10-fetch-sources.sh: download and verify all sources (cached in work/)
 #    Xen hypervisor (git tag), Linux LTS (tarball + sha256), ImageBuilder (git
 #    commit), Alpine aarch64 minirootfs (+ sha256) and the static apk tool.
 # =============================================================================
@@ -43,7 +43,7 @@ verify_linux() {
   [[ -n $want ]] || { echo "linux-$LINUX_VERSION.tar.xz not listed in sha256sums.asc"; return 1; }
   have=$(sha256sum "$LINUX_TAR" | cut -d' ' -f1)
   echo "expected $want"; echo "actual   $have"
-  if [[ $want != "$have" ]]; then rm -f "$LINUX_TAR"; echo "checksum mismatch — deleted, re-run to download again"; return 1; fi
+  if [[ $want != "$have" ]]; then rm -f "$LINUX_TAR"; echo "checksum mismatch. Deleted the file, re-run to download it again"; return 1; fi
   echo "OK"
 }
 
@@ -66,12 +66,12 @@ verify_alpine() {
   local want have
   want=$(cut -d' ' -f1 "$ALPINE_TAR.sha256"); have=$(sha256sum "$ALPINE_TAR" | cut -d' ' -f1)
   echo "expected $want"; echo "actual   $have"
-  if [[ $want != "$have" ]]; then rm -f "$ALPINE_TAR"; echo "checksum mismatch — deleted"; return 1; fi
+  if [[ $want != "$have" ]]; then rm -f "$ALPINE_TAR"; echo "checksum mismatch. Deleted the file"; return 1; fi
   echo "OK"
 }
 
 # apk.static runs on the x86_64 host and installs aarch64 packages into a
-# directory — no emulation and no root needed (we run it under fakeroot later).
+# directory. It needs no emulation and no root (we run it under fakeroot later).
 fetch_apk_static() {
   local idx="$DL_DIR/APKINDEX-x86_64-main.tar.gz" ver
   rm -f "$idx"

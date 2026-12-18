@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  40-build-rootfs.sh — root filesystems, built without root and without
+#  40-build-rootfs.sh: root filesystems, built without root and without
 #  emulation: Alpine aarch64 minirootfs + apk.static (x86_64 binary that
 #  installs aarch64 packages into a directory).
 #    work/out/domu-rootfs.cpio.gz   initramfs for guests (xl and dom0less)
@@ -20,8 +20,8 @@ OVL="$XENLAB_ROOT/config/rootfs"
 
 preflight() {
   need_cmd fakeroot cpio gzip mkfs.ext4 tar
-  [[ -f $ALPINE_TAR ]] || { echo "missing $ALPINE_TAR — run: make fetch"; return 1; }
-  [[ -f $OUT_DIR/Image ]] || { echo "missing $OUT_DIR/Image — run: make linux"; return 1; }
+  [[ -f $ALPINE_TAR ]] || { echo "missing $ALPINE_TAR. Run: make fetch"; return 1; }
+  [[ -f $OUT_DIR/Image ]] || { echo "missing $OUT_DIR/Image. Run: make linux"; return 1; }
 }
 
 prepare_apk() {

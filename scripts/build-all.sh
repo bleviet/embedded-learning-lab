@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  build-all.sh — run every build stage in order, as one logged run
+#  build-all.sh: run every build stage in order, as one logged run
 #     scripts/build-all.sh                 # everything
 #     scripts/build-all.sh 30 40 50        # only the given stages (prefixes)
 #     scripts/build-all.sh 60              # optional stage: boot smoke test
@@ -58,7 +58,7 @@ _out "  ${C_DIM}started ${C_RST} $START_HUMAN"
 _out "  ${C_DIM}finished${C_RST} $(now_human)"
 _out "  ${C_DIM}duration${C_RST} ${C_BOLD}$(fmt_dur "$TOTAL")${C_RST}"
 if [[ -z $FAILED ]]; then
-  _out "  ${C_DIM}status  ${C_RST} ${C_GRN}${C_BOLD}SUCCESS${C_RST} — boot it with: ${C_BOLD}make run${C_RST}"
+  _out "  ${C_DIM}status  ${C_RST} ${C_GRN}${C_BOLD}SUCCESS${C_RST}. Boot it with: ${C_BOLD}make run${C_RST}"
   run_end 0; exit 0
 else
   rc=${RESULTS[-1]}; (( _INT )) && rc=130

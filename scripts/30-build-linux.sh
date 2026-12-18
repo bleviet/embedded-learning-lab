@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  30-build-linux.sh — cross-compile one arm64 Linux kernel used for BOTH dom0
+#  30-build-linux.sh: cross-compile one arm64 Linux kernel used for BOTH dom0
 #  and the domUs. config = arm64 defconfig + kernel's xen.config + lab fragment
 #  result: work/out/Image
 # =============================================================================
@@ -13,7 +13,7 @@ LMAKE=(make -C "$LX_SRC" O="$LX_OBJ" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE")
 
 preflight() {
   need_cmd "${CROSS_COMPILE}gcc" make bc flex bison perl
-  [[ -f $LX_SRC/Makefile ]] || { echo "Linux source missing at $LX_SRC — run: make fetch"; return 1; }
+  [[ -f $LX_SRC/Makefile ]] || { echo "Linux source missing at $LX_SRC. Run: make fetch"; return 1; }
 }
 
 configure() {

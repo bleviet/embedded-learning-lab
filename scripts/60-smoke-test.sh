@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  60-smoke-test.sh — boot both scenarios unattended and check they work
+#  60-smoke-test.sh: boot both scenarios unattended and check they work
 #  (tests/smoke_test.py drives the serial console with pexpect)
 # =============================================================================
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"

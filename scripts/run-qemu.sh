@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  run-qemu.sh — boot the emulated board: U-Boot -> boot.scr -> Xen -> dom0
+#  run-qemu.sh: boot the emulated board: U-Boot -> boot.scr -> Xen -> dom0
 #     scripts/run-qemu.sh [dom0|dom0less] [-- extra qemu args]
 #
 #  Keys on the console:
@@ -15,11 +15,11 @@ SCENARIO=${1:-dom0}; shift || true
 case $SCENARIO in dom0|dom0less) ;; *) die "unknown scenario '$SCENARIO' (dom0 | dom0less)";; esac
 
 qemu_base_args
-[[ -f $SD_IMG ]] || die "no SD image at $SD_IMG — build first: make all"
+[[ -f $SD_IMG ]] || die "no SD image at $SD_IMG. Build first: make all"
 if [[ $(cat "$OUT_DIR/machine.stamp" 2>/dev/null) != "$(machine_stamp)" ]]; then
-  die "machine settings changed since the device tree was dumped — run: make boot"
+  die "machine settings changed since the device tree was dumped. Run: make boot"
 fi
-need_cmd "$QEMU_BIN" mcopy || die "missing tools — run: make deps"
+need_cmd "$QEMU_BIN" mcopy || die "missing tools. Run: make deps"
 
 STAGE_ID=run-qemu
 run_begin "Run QEMU ($SCENARIO)" "run-qemu|Run QEMU ($SCENARIO)"
@@ -59,6 +59,6 @@ _rule '─' "$C_BLU" "QEMU exited"
 _out "  ${C_DIM}finished${C_RST} $(now_human)"
 _out "  ${C_DIM}duration${C_RST} ${C_BOLD}$(fmt_dur "$dur")${C_RST}"
 _out "  ${C_DIM}exit    ${C_RST} $rc"
-(( rc == 0 )) || error "QEMU exited with $rc — see ${CONSOLE_LOG#"$XENLAB_ROOT"/}"
+(( rc == 0 )) || error "QEMU exited with $rc. See ${CONSOLE_LOG#"$XENLAB_ROOT"/}"
 run_end "$rc"
 exit "$rc"

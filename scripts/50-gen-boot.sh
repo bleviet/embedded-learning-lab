@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  50-gen-boot.sh — everything U-Boot needs to boot Xen, packed like a board's
+#  50-gen-boot.sh: everything U-Boot needs to boot Xen, packed like a board's
 #  SD card:   work/out/sd.img
 #     p1  FAT   xen, Image, virt.dtb, domu-rootfs.cpio.gz, boot*.scr
 #     p2  ext4  dom0 root filesystem
@@ -18,7 +18,7 @@ preflight() {
   need_cmd "$QEMU_BIN" mkimage fdtput fdtget dtc mcopy mkfs.vfat sfdisk
   local f
   for f in xen Image domu-rootfs.cpio.gz dom0-rootfs.ext4; do
-    [[ -f $OUT_DIR/$f ]] || { echo "missing $OUT_DIR/$f — build the earlier stages first"; return 1; }
+    [[ -f $OUT_DIR/$f ]] || { echo "missing $OUT_DIR/$f. Build the earlier stages first"; return 1; }
   done
   [[ -f $UBOOT_BIN ]] || { echo "U-Boot not found: $UBOOT_BIN (make deps)"; return 1; }
   [[ -x $IB ]] || [[ -f $IB ]] || { echo "ImageBuilder missing: $IB (make fetch)"; return 1; }

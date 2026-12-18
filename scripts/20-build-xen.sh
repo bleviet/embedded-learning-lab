@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  20-build-xen.sh — cross-compile the Xen hypervisor for arm64
+#  20-build-xen.sh: cross-compile the Xen hypervisor for arm64
 #    out-of-tree build in work/build/xen, result: work/out/xen
 #    config = arm64 defconfig + config/xen/xen-lab.config
 # =============================================================================
@@ -13,7 +13,7 @@ XMAKE=(make -C "$XEN_SRC" O="$XEN_OBJ" XEN_TARGET_ARCH=arm64 CROSS_COMPILE="$CRO
 
 preflight() {
   need_cmd "${CROSS_COMPILE}gcc" make python3 flex bison
-  [[ -d $XEN_SRC ]] || { echo "Xen source missing at $XEN_SRC — run: make fetch"; return 1; }
+  [[ -d $XEN_SRC ]] || { echo "Xen source missing at $XEN_SRC. Run: make fetch"; return 1; }
   "${CROSS_COMPILE}gcc" --version | head -1
 }
 

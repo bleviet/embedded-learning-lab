@@ -18,7 +18,7 @@ Tutorial: [de/tutorials/h1-der-cache.md](../../de/tutorials/h1-der-cache.md).
 ```bash
 make check && make fetch                 # tools, NEORV32 v1.13.9 · Werkzeuge, NEORV32
 make run PROG=fw/sum.c                   # uncached / cold / warm: 56 / 21 / 15 cycles per load
-make run PROG=fw/stride.c                # 16 … 128 misses for 128 loads · Misses für 128 Ladebefehle
+make run PROG=fw/stride.c                # 16 to 128 misses for 128 loads · Misses für 128 Ladebefehle
 make run PROG=fw/workset.c               # the cliff above 1 KiB, conflict misses · Kante über 1 KiB
 make run PROG=fw/stale.c                 # stale data next to a DMA device · veraltete Daten
 make run PROG=fw/sum.c DCACHE=0          # without a data cache · ohne Datencache

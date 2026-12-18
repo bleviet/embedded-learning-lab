@@ -10,7 +10,7 @@ scripts you can read.
 | Hypervisor | Xen **4.22.1**, built from source (debug build) |
 | Kernel | Linux **6.18 LTS**, one image for dom0 and the guests |
 | dom0 userland | Alpine 3.25 aarch64 + Alpine's `xen` toolstack (`xl`, `xenstored`, …) |
-| Boot flow | U-Boot → `boot.scr` from Xen's **ImageBuilder** → Xen → dom0 |
+| Boot flow | U-Boot runs `boot.scr`, made by Xen's **ImageBuilder**. The script starts Xen, and Xen starts dom0 |
 | Board | QEMU `virt` with EL2, GICv3, Cortex-A76 (closest to the Versal Gen 2 A78AE that `virt` accepts) |
 
 > **What this is not:** QEMU doesn't emulate the Versal programmable logic (PL),
@@ -24,8 +24,8 @@ scripts you can read.
 
 ```bash
 make deps        # once: apt packages (asks for sudo) + Python env for the TUI
-make tui         # build everything (~10 min the first time, mostly Linux) and watch it live
-make run         # boot: U-Boot → Xen → dom0 root shell in ~10 s
+make tui         # build everything (about 10 min the first time, mostly Linux) and watch it live
+make run         # boot U-Boot, Xen and dom0: root shell after about 10 s
 ```
 
 In dom0:
@@ -33,7 +33,7 @@ In dom0:
 ```text
 [dom0] ~ # xl list
 [dom0] ~ # xl create -c /etc/xen/domu1.cfg      # start a guest, attach to its console
-[domu1] ~ # cat /sys/hypervisor/type             # → xen
+[domu1] ~ # cat /sys/hypervisor/type             # prints xen
             Ctrl-]                               # back to dom0
 [dom0] ~ # xl shutdown -w domu1
 [dom0] ~ # poweroff
@@ -56,9 +56,9 @@ make test           # unattended boot of both scenarios (pexpect), fully logged
 |---|---|
 | `make deps` | install host packages, create `tui/.venv` |
 | `make fetch` / `xen` / `linux` / `rootfs` / `boot` | run one build stage |
-| `make all` | stages 10–50 in this terminal (colored, spinner, summary) |
+| `make all` | stages 10 to 50 in this terminal (colored, spinner, summary) |
 | `make tui` | the same, inside the TUI (`STAGES="30 40"` for a subset) |
-| `make watch` | attach the TUI to the newest run (e.g. `make all` in another terminal) |
+| `make watch` | attach the TUI to the newest run (for example `make all` in another terminal) |
 | `make run` / `make run-dom0less` | boot the emulated board |
 | `make test` | boot smoke test of both scenarios |
 | `make lab-c1` | learning lab C1: a C program on a RISC-V CPU written in VHDL, simulated in GHDL ([tutorial](docs/learn/en/tutorials/c1-a-cpu-in-vhdl.md)) |
@@ -86,10 +86,10 @@ embedded-learning-lab/
 │   ├── lib/common.sh            logging, step runner, error capture, TUI events
 │   ├── 00-install-deps.sh       host packages (sudo)
 │   ├── 10-fetch-sources.sh      git / tarballs, sha256 verified, cached
-│   ├── 20-build-xen.sh          cross-compile Xen        → work/out/xen
-│   ├── 30-build-linux.sh        cross-compile Linux      → work/out/Image
-│   ├── 40-build-rootfs.sh       Alpine + xen tools, no root needed → rootfs images
-│   ├── 50-gen-boot.sh           DT dump, ImageBuilder, SD image → work/out/sd.img
+│   ├── 20-build-xen.sh          cross-compile Xen, output work/out/xen
+│   ├── 30-build-linux.sh        cross-compile Linux, output work/out/Image
+│   ├── 40-build-rootfs.sh       Alpine + xen tools into rootfs images, no root needed
+│   ├── 50-gen-boot.sh           DT dump, ImageBuilder, SD image work/out/sd.img
 │   ├── 60-smoke-test.sh         optional: boot test
 │   ├── build-all.sh             runs the stages as one logged run
 │   └── run-qemu.sh              boots the board
@@ -136,7 +136,7 @@ Every script prints colored, timestamped steps with a live spinner, its start
 time, end time and duration, and a summary table. Every run gets a directory:
 
 ```text
-work/logs/<run-id>/            work/logs/latest → newest run
+work/logs/<run-id>/            work/logs/latest = newest run
 ├── run.log                    the console output, without colors
 ├── errors.log                 each failure: step, exit code, error lines, last 20 lines
 ├── events.jsonl               progress events (the TUI reads these)
@@ -170,7 +170,7 @@ step automatically; quitting doesn't stop the build.
 All knobs are in [`config/lab.env`](config/lab.env). Override them for one
 command (`QEMU_SMP=2 make run`) or permanently in `config/local.env`.
 
-* **Xen version = Alpine toolstack version.** dom0's `xl`/libxl comes from
+* **The Xen version must equal the Alpine toolstack version.** dom0's `xl`/libxl comes from
   Alpine's `xen` package and has to match the hypervisor release. Stage 40
   checks this and stops if they differ.
 * `QEMU_CPU=cortex-a72` mimics Versal Gen 1. After changing machine settings,
@@ -186,13 +186,13 @@ command (`QEMU_SMP=2 make run`) or permanently in `config/local.env`.
 | step failed | `make watch`, press **e**; or read `work/logs/latest/errors.log` |
 | boot hangs after `Starting kernel` | check `XEN_CMD` in the generated `work/build/boot/boot-*.source` |
 | "machine settings changed" | `make boot` (re-dumps the device tree) |
-| slow boot | everything is emulated (TCG). On this PC dom0 is up in ~10 s and a domU in ~3 s; reduce `QEMU_SMP` or Xen logging (`XEN_EXTRA_CMD=`) on slower machines |
+| slow boot | everything is emulated (TCG). On this PC dom0 is up in about 10 s and a domU in about 3 s; reduce `QEMU_SMP` or Xen logging (`XEN_EXTRA_CMD=`) on slower machines |
 | Xen build fails at `BANNER .banner` | your `figlet` is TOIlet's. The build already wraps it (`work/build/host-shims/figlet`) |
 
 ## Known quirks (kept on purpose, documented)
 
 * **`/pl061@9030000` and `/gpio-keys` are removed from the device tree**
-  (`DT_REMOVE_NODES` in `config/lab.env`). With QEMU 10.2 + Xen 4.22, dom0
+  (`DT_REMOVE_NODES` in `config/lab.env`). With QEMU 10.2 and Xen 4.22, dom0
   takes a synchronous external abort when the Linux AMBA bus probes QEMU's
   PL061 GPIO, even though Xen maps it (`P2MType=5` in the boot log). Other
   AMBA devices (PL031 RTC) work. That GPIO only backs QEMU's virtual power

@@ -189,7 +189,7 @@ memory. Changing the memory changes the behaviour, with no new bitstream.
 <summary>2. In the animation, why is there a blue dot even for instructions that don't access memory (like <code>cbz</code>)?</summary>
 
 Every instruction must first be **fetched** from memory: a bus read at address PC.
-Only `ldrb` and `strb` additionally access *data* (green / orange dots).
+Only `ldrb` and `strb` also access *data* (green / orange dots).
 </details>
 
 <details>
