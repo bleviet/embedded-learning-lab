@@ -110,6 +110,14 @@ wieder zurück wandert.
 
 ![Animation des Trap-Pfads](../../img/de/anim-a4-trap-path.svg)
 
+Auf der Website ist die nächste Abbildung ein Modell, das du drehen kannst. Jede Stufe
+ist ein Stockwerk, und dom0 und domU stehen nebeneinander auf denselben zwei
+Stockwerken. Gehe vier Reisen Schritt für Schritt durch: dieses `echo hi`, einen
+Interrupt, einen untätigen Gast und einen Hypercall, den Xen ablehnt. Auf GitHub öffnet
+der Link die Datendatei des Modells.
+
+[Die Exception-Level als Stockwerke, mit vier Reisen zum Durchgehen](../../scenes/a4-privilege-stack.json)
+
 Die Aufrufkonventionen sind schlichte Vereinbarungen über Register, wie das
 Handshake-Protokoll einer Schnittstelle:
 

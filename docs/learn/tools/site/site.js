@@ -27,6 +27,8 @@
       left: "left", allKnown: "All terms known. Well done.", close: "Close", none: "Nothing found.",
       play: "Play", pause: "Pause", restart: "Restart", speed: "Speed", reset: "Reset progress",
       resetAsk: "Delete all stored progress (chapters, steps, self-checks)?",
+      s3prev: "Back", s3next: "Next step", s3step: "step", s3front: "Side", s3top: "Top", s3gap: "Floor distance",
+      s3hint: "3D model. Drag to turn it. Arrow keys step through the journey, Shift and arrow keys turn the model.",
     },
     de: {
       copy: "Kopieren", copied: "Kopiert", stepDone: "Erledigt", stepTodo: "Schritt abhaken",
@@ -37,6 +39,8 @@
       left: "übrig", allKnown: "Alle Begriffe gewusst. Gut gemacht.", close: "Schließen", none: "Nichts gefunden.",
       play: "Abspielen", pause: "Pause", restart: "Von vorn", speed: "Tempo", reset: "Fortschritt zurücksetzen",
       resetAsk: "Den gesamten gespeicherten Fortschritt (Kapitel, Schritte, Selbsttests) löschen?",
+      s3prev: "Zurück", s3next: "Nächster Schritt", s3step: "Schritt", s3front: "Seite", s3top: "Oben", s3gap: "Stockwerk-Abstand",
+      s3hint: "3D-Modell. Zum Drehen ziehen. Pfeiltasten gehen die Reise durch, Umschalt und Pfeiltasten drehen das Modell.",
     },
   }[lang];
 
@@ -325,6 +329,117 @@
     svg.pauseAnimations();
     paint();
     requestAnimationFrame(tick);
+  });
+
+  /* -------------------------------------------------------------- 3D scenes */
+  /* A scene is a stack of floors with boxes on them and a token that moves from box
+     to box. Everything is HTML placed with CSS 3D transforms: the world is rotated by
+     --rx and --rz, and labels undo that rotation so they always face the reader. */
+  const W = 560, D = 300, BOX_H = 28;
+  $$("figure.scene3d").forEach(fig => {
+    let scene;
+    try { scene = JSON.parse($('script[type="application/json"]', fig).textContent); } catch { return; }
+    const floors = scene.floors, n = floors.length, cols = scene.columns || 6;
+    const kOf = i => (n - 1) / 2 - i;                       // floor 0 is the top one
+    const where = {};
+    const view = el("div", { class: "s3-view", tabindex: "0", role: "application", "aria-label": T.s3hint });
+    const world = el("div", { class: "s3-world" });
+    const bb = (cls, x, y, z, ...kids) => {
+      const node = el("div", { class: "s3-bb " + cls }, ...kids);
+      node.style.setProperty("--x", x + "px"); node.style.setProperty("--y", y + "px"); node.style.setProperty("--z", z);
+      return node;
+    };
+    const text = el("div", { class: "s3-text", "aria-live": "polite" });
+    let info = null;
+    floors.forEach((f, i) => {
+      const fl = el("div", { class: "s3-floor" }, el("div", { class: "s3-slab" }));
+      fl.style.setProperty("--k", kOf(i)); fl.style.setProperty("--c", f.color || "#dae8fc");
+      const tag = el("span", {}, f.label);
+      tag.addEventListener("click", () => { info = `<small>${f.label}</small><p>${f.note}</p>`; paint(); });
+      fl.append(bb("lvl", -14, D / 2, "0px", tag));
+      f.boxes.forEach(b => {
+        const w = W / cols * b.span - 20, x = W / cols * b.col + 10;
+        const blk = el("div", { class: "s3-blk" }, ...["t", "n", "s", "w", "e"].map(c => el("i", { class: c })));
+        blk.style.left = x + "px"; blk.style.width = w + "px";
+        blk.addEventListener("click", () => { info = `<small>${f.label} · ${b.label}</small><p>${f.note}</p>`; paint(); });
+        fl.append(blk, bb("", x + w / 2, D / 2 + 42, BOX_H + 16 + "px", el("span", {}, b.label)));
+        where[b.id] = { x: x + w / 2 - W / 2, k: kOf(i), floor: fl, blk };
+      });
+      f.el = fl;
+      world.append(fl);
+    });
+    const tokenIns = el("span");
+    const token = bb("s3-token", 0, 0, "0px", el("b"), tokenIns);
+    world.append(token);
+
+    let rx = 62, rz = -32, gap = 96, path = scene.paths[0], step = 0;
+    const setView = (x, z, anim) => {
+      rx = Math.max(0, Math.min(88, x)); rz = z;
+      fig.classList.toggle("s3-anim", !!anim);
+      fig.style.setProperty("--rx", rx + "deg"); fig.style.setProperty("--rz", rz + "deg");
+    };
+    const gapIn = el("input", { type: "range", min: 50, max: 150, value: gap, "aria-label": T.s3gap });
+    gapIn.addEventListener("input", () => { gap = +gapIn.value; fig.classList.remove("s3-anim"); fig.style.setProperty("--gap", gap + "px"); });
+    view.append(world, el("div", { class: "s3-tools" },
+      el("button", { type: "button", onclick: () => setView(62, -32, true) }, "3D"),
+      el("button", { type: "button", onclick: () => setView(84, 0, true) }, T.s3front),
+      el("button", { type: "button", onclick: () => setView(0, 0, true) }, T.s3top),
+      el("span", {}, T.s3gap), gapIn));
+
+    const tabs = el("div", { class: "s3-bar", role: "tablist" });
+    const prev = el("button", { type: "button", onclick: () => go(step - 1) }, "← " + T.s3prev);
+    const next = el("button", { type: "button", onclick: () => go(step + 1) }, T.s3next + " →");
+    function paint() {
+      const s = path.steps[step], at = where[s.at];
+      token.style.setProperty("--x", at.x + "px");
+      token.style.setProperty("--y", "0px");
+      token.style.setProperty("--z", `calc(var(--gap) * ${at.k} + ${BOX_H + 46}px)`);
+      tokenIns.textContent = s.ins || "";
+      Object.values(where).forEach(b => { b.blk.classList.remove("on", "lit"); b.floor.classList.remove("on"); });
+      at.blk.classList.add("on"); at.floor.classList.add("on");
+      (s.lit || []).forEach(id => where[id].blk.classList.add("lit"));
+      $$("button", tabs).forEach(b => b.setAttribute("aria-pressed", b.dataset.id === path.id));
+      prev.disabled = step === 0; next.disabled = step === path.steps.length - 1;
+      text.innerHTML = info || `<small>${path.label} · ${T.s3step} ${step + 1} / ${path.steps.length}</small><p>${s.text}</p>`;
+    }
+    function go(i) {
+      if (i < 0 || i >= path.steps.length) return;
+      step = i; info = null; fig.classList.remove("s3-anim"); paint();
+    }
+    scene.paths.forEach(p => {
+      const b = el("button", { type: "button", role: "tab", onclick: () => { path = p; step = 0; info = null; paint(); } }, p.label);
+      b.dataset.id = p.id;
+      tabs.append(b);
+    });
+
+    let drag = null;
+    view.addEventListener("pointerdown", e => {
+      if (e.target.closest(".s3-tools")) return;
+      drag = { x: e.clientX, y: e.clientY, rx, rz, moved: false };
+    });
+    view.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!drag.moved) { drag.moved = true; view.setPointerCapture(e.pointerId); fig.classList.add("s3-drag"); }
+      setView(drag.rx - dy * 0.4, drag.rz - dx * 0.4, false);
+    });
+    const drop = () => { drag = null; fig.classList.remove("s3-drag"); };
+    view.addEventListener("pointerup", drop);
+    view.addEventListener("pointercancel", drop);
+    view.addEventListener("keydown", e => {
+      const turn = { ArrowLeft: [0, 6], ArrowRight: [0, -6], ArrowUp: [6, 0], ArrowDown: [-6, 0] }[e.key];
+      if (turn && e.shiftKey) { e.preventDefault(); setView(rx + turn[0], rz + turn[1], false); }
+      else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(step + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(step - 1); }
+    });
+    new ResizeObserver(() => fig.style.setProperty("--zoom", Math.min(1, view.clientWidth / 940, view.clientHeight / 600))).observe(view);
+
+    fig.style.setProperty("--gap", gap + "px");
+    setView(rx, rz, false);
+    $(".scene-plain", fig).remove();
+    fig.prepend(tabs, view, el("div", { class: "s3-foot" }, prev, text, next));
+    paint();
   });
 
   /* ---------------------------------------------------------------- search */

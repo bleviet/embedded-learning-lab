@@ -11,7 +11,9 @@
 The Markdown files are the single source of truth. This script doesn't hold any
 content: the navigation comes from the tables in README.md / README.de.md, the glossary
 pop-ups from the glossary table there, the self-check cards from the <details> blocks,
-the step checklists from the "Step N" headings. After you edit the Markdown, rebuild.
+the step checklists from the "Step N" headings. A paragraph that is only a link to a
+file in scenes/*.json becomes a 3D model you can turn and step through; the JSON file
+holds the model's floors, boxes and journeys in both languages. After you edit the Markdown, rebuild.
 
 The look and the behaviour are in tools/site/site.css and tools/site/site.js.
 The output is plain static files with relative links: open work/site/index.html
@@ -297,6 +299,14 @@ class Site:
                 prev = tokens[i - 1]
                 if prev.type != "heading_open":
                     section["text"].append(plain(tok))
+                scene = self.scene_of(tok, src) if prev.type == "paragraph_open" else None
+                if scene:
+                    block = Token("html_block", "", 0)
+                    block.content, text = self.render_scene(scene, plain(tok), lang)
+                    section["text"].append(text)
+                    tokens[i] = block
+                    prev.hidden = tokens[i + 1].hidden = True
+                    continue
                 if (prev.type == "paragraph_open" and len(tok.children) == 1
                         and tok.children[0].type == "image"):
                     prev.hidden = tokens[i + 1].hidden = True        # <figure> can't sit in <p>
@@ -368,6 +378,50 @@ class Site:
         if pos < len(text):
             parts.append(text_token(text[pos:]))
         return parts
+
+    def scene_of(self, tok: Token, src: Path) -> Path | None:
+        """The scene file, if this paragraph is nothing but a link to one."""
+        kids = [k for k in tok.children if k.type != "text" or k.content.strip()]
+        if len(kids) < 2 or kids[0].type != "link_open" or kids[-1].type != "link_close":
+            return None
+        if any(k.type == "link_open" for k in kids[1:]):
+            return None
+        target = self.target_of(src, kids[0].attrGet("href") or "")
+        if target and target.parent == LEARN / "scenes" and target.suffix == ".json" and target.exists():
+            return target
+        return None
+
+    def render_scene(self, path: Path, caption: str, lang: str) -> tuple[str, str]:
+        """A 3D scene: its data for site.js, and the same content as plain HTML underneath."""
+        def pick(node):
+            if isinstance(node, dict):
+                if set(node) <= set(LANGS) and lang in node:
+                    return node[lang]
+                return {k: pick(v) for k, v in node.items()}
+            return [pick(v) for v in node] if isinstance(node, list) else node
+
+        scene = pick(json.loads(path.read_text(encoding="utf-8")))
+        rel = path.relative_to(REPO)
+        boxes = {b["id"] for f in scene["floors"] for b in f["boxes"]}
+        for f in scene["floors"]:
+            f["note"] = self.md.renderInline(f.get("note", ""))
+        plain_text, fallback = [caption], ""
+        for p in scene["paths"]:
+            items = ""
+            for n, step in enumerate(p["steps"], 1):
+                for ref in [step["at"], *step.get("lit", [])]:
+                    if ref not in boxes:
+                        sys.exit(f"{rel}: path '{p['id']}' step {n} names the unknown box '{ref}'")
+                plain_text.append(step["text"])
+                step["text"] = self.md.renderInline(step["text"])
+                ins = f'<code>{html.escape(step["ins"])}</code> ' if step.get("ins") else ""
+                items += f"<li>{ins}{step['text']}</li>"
+            plain_text.append(p["label"])
+            fallback += f"<h4>{html.escape(p['label'])}</h4><ol>{items}</ol>"
+        data = json.dumps(scene, ensure_ascii=False).replace("</", "<\\/")
+        return (f'<figure class="scene3d"><script type="application/json">{data}</script>'
+                f'<div class="scene-plain">{fallback}</div>'
+                f"<figcaption>{html.escape(caption)}</figcaption></figure>\n", " ".join(plain_text))
 
     def note_dead(self, src: Path, href: str) -> None:
         target = self.target_of(src, href)
@@ -678,7 +732,7 @@ def build(out: Path) -> Site:
 
 
 def snapshot() -> dict[Path, float]:
-    files = [p for p in LEARN.rglob("*") if p.is_file() and p.suffix in (".md", ".svg", ".css", ".js", ".py")]
+    files = [p for p in LEARN.rglob("*") if p.is_file() and p.suffix in (".md", ".svg", ".css", ".js", ".py", ".json")]
     return {p: p.stat().st_mtime for p in files}
 
 

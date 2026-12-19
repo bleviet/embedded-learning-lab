@@ -106,6 +106,13 @@ The animation follows the shortest interesting journey in the lab: typing
 
 ![Trap path animation](../../img/en/anim-a4-trap-path.svg)
 
+On the website, the next figure is a model you can turn. Each level is a floor, and
+dom0 and domU stand side by side on the same two floors. Step through four journeys:
+this `echo hi`, an interrupt, an idle guest and a hypercall that Xen refuses. On GitHub
+the link opens the model's data file.
+
+[The exception levels as floors, with four journeys to step through](../../scenes/a4-privilege-stack.json)
+
 The calling conventions are plain register agreements, like the handshake protocol
 of an interface:
 

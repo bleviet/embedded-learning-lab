@@ -1,0 +1,138 @@
+{
+  "type": "stack",
+  "columns": 6,
+  "floors": [
+    {
+      "id": "el0", "color": "#f5f5f5",
+      "label": {"en": "EL0 · applications", "de": "EL0 · Anwendungen"},
+      "note": {"en": "EL0 may compute and access its own memory. Nothing else.",
+               "de": "EL0 darf rechnen und auf den eigenen Speicher zugreifen. Sonst nichts."},
+      "boxes": [
+        {"id": "sh", "col": 0, "span": 3, "label": {"en": "dom0 programs (shell)", "de": "dom0-Programme (Shell)"}},
+        {"id": "app", "col": 3, "span": 3, "label": {"en": "domU programs", "de": "domU-Programme"}}
+      ]
+    },
+    {
+      "id": "el1", "color": "#dae8fc",
+      "label": {"en": "EL1 · OS kernels", "de": "EL1 · Betriebssystem-Kernel"},
+      "note": {"en": "EL1 may configure its own MMU (stage 1), handle its interrupts and access the devices it was given.",
+               "de": "EL1 darf die eigene MMU konfigurieren (Stage 1), seine Interrupts behandeln und auf die Geräte zugreifen, die es bekommen hat."},
+      "boxes": [
+        {"id": "k0", "col": 0, "span": 3, "label": {"en": "dom0 Linux kernel", "de": "dom0-Linux-Kernel"}},
+        {"id": "k1", "col": 3, "span": 3, "label": {"en": "domU Linux kernel", "de": "domU-Linux-Kernel"}}
+      ]
+    },
+    {
+      "id": "el2", "color": "#e1d5e7",
+      "label": {"en": "EL2 · hypervisor", "de": "EL2 · Hypervisor"},
+      "note": {"en": "EL2 may do everything EL1 may do, for all guests. It also decides what each EL1 may see: stage-2 translation, interrupt routing, traps.",
+               "de": "EL2 darf alles, was EL1 darf, für alle Gäste. Außerdem entscheidet es, was jedes EL1 sehen darf: Stage-2-Übersetzung, Interrupt-Routing, Traps."},
+      "boxes": [
+        {"id": "xen", "col": 0, "span": 6, "label": {"en": "Xen", "de": "Xen"}}
+      ]
+    },
+    {
+      "id": "el3", "color": "#fff2cc",
+      "label": {"en": "EL3 · secure monitor", "de": "EL3 · Secure Monitor"},
+      "note": {"en": "EL3 switches between the secure and non-secure worlds and does power management (PSCI). On Versal this is TF-A. None of the four journeys here reaches it.",
+               "de": "EL3 wechselt zwischen der sicheren und der nicht sicheren Welt und macht das Power-Management (PSCI). Auf Versal ist das TF-A. Keine der vier Reisen hier erreicht es."},
+      "boxes": [
+        {"id": "tfa", "col": 0, "span": 6, "label": {"en": "TF-A (on Versal)", "de": "TF-A (auf Versal)"}}
+      ]
+    },
+    {
+      "id": "hw", "color": "#ffe6cc",
+      "label": {"en": "Hardware", "de": "Hardware"},
+      "note": {"en": "Devices are not a privilege level. Which level may reach which device is decided by the levels above them.",
+               "de": "Geräte sind keine Privilegstufe. Welche Stufe welches Gerät erreichen darf, entscheiden die Stufen darüber."},
+      "boxes": [
+        {"id": "gic", "col": 0, "span": 2, "label": {"en": "GIC", "de": "GIC"}},
+        {"id": "uart", "col": 2, "span": 2, "label": {"en": "PL011 UART", "de": "PL011-UART"}},
+        {"id": "rtc", "col": 4, "span": 2, "label": {"en": "PL031 RTC", "de": "PL031-RTC"}}
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "id": "echo",
+      "label": {"en": "echo hi in dom0", "de": "echo hi in dom0"},
+      "steps": [
+        {"at": "sh", "ins": "write(1, \"hi\\n\", 3)",
+         "text": {"en": "The shell runs at EL0. It may not touch any device, so it asks the kernel. It calls `write(1, \"hi\\n\", 3)`.",
+                  "de": "Die Shell läuft in EL0. Sie darf kein Gerät anfassen, also bittet sie den Kernel. Sie ruft `write(1, \"hi\\n\", 3)` auf."}},
+        {"at": "k0", "ins": "svc #0   (x8 = 64: write)",
+         "text": {"en": "`svc #0` is a system call. The CPU takes an exception and jumps to EL1, into the kernel's vector table. The kernel finds that file 1 is `/dev/hvc0`, the console.",
+                  "de": "`svc #0` ist ein Systemaufruf. Die CPU nimmt eine Exception und springt nach EL1 in die Vektortabelle des Kernels. Der Kernel stellt fest, dass Datei 1 `/dev/hvc0` ist, die Konsole."}},
+        {"at": "xen", "ins": "hvc #0xEA1   (x16 = 18: console_io)",
+         "text": {"en": "dom0 doesn't own the UART, Xen does. The `hvc_xen` driver therefore makes the hypercall `console_io`. The instruction `hvc #0xEA1` takes the CPU to EL2.",
+                  "de": "dom0 besitzt den UART nicht, Xen schon. Der `hvc_xen`-Treiber macht deshalb den Hypercall `console_io`. Der Befehl `hvc #0xEA1` bringt die CPU nach EL2."}},
+        {"at": "xen", "lit": ["uart"], "ins": "strb to UARTDR",
+         "text": {"en": "Xen checks that the caller may do this, and dom0 may. Then Xen's PL011 driver stores 'h', 'i' and the newline into `UARTDR`. It is the same store as in chapter A1.",
+                  "de": "Xen prüft, ob der Aufrufer das darf, und dom0 darf es. Dann schreibt Xens PL011-Treiber 'h', 'i' und den Zeilenumbruch in `UARTDR`. Es ist derselbe Store wie in Kapitel A1."}},
+        {"at": "k0", "ins": "eret",
+         "text": {"en": "Xen returns to EL1 with `eret`, with the result in `x0`. The kernel's part of the write is done.",
+                  "de": "Xen kehrt mit `eret` nach EL1 zurück, mit dem Ergebnis in `x0`. Der Anteil des Kernels am write ist fertig."}},
+        {"at": "sh", "ins": "eret, write() = 3",
+         "text": {"en": "The kernel returns to EL0 with `eret`. `write()` returns 3, the number of bytes written.",
+                  "de": "Der Kernel kehrt mit `eret` nach EL0 zurück. `write()` liefert 3, die Zahl der geschriebenen Bytes."}},
+        {"at": "sh",
+         "text": {"en": "Two exceptions took the CPU to a more privileged level (`svc`, `hvc`), and two `eret` brought it back. The hardware enforces this path: dom0's code at EL0 and EL1 has no mapping for the UART.",
+                  "de": "Zwei Exceptions haben die CPU auf eine privilegiertere Stufe gebracht (`svc`, `hvc`), und zwei `eret` haben sie zurückgebracht. Die Hardware erzwingt diesen Weg: Der Code von dom0 in EL0 und EL1 hat für den UART keine Abbildung."}}
+      ]
+    },
+    {
+      "id": "irq",
+      "label": {"en": "An interrupt for dom0", "de": "Ein Interrupt für dom0"},
+      "steps": [
+        {"at": "sh",
+         "text": {"en": "A dom0 program computes at EL0. Nothing in it asks for what happens next.",
+                  "de": "Ein dom0-Programm rechnet in EL0. Nichts darin fordert an, was als Nächstes passiert."}},
+        {"at": "xen", "lit": ["rtc", "gic"], "ins": "IRQ   (INTID 34)",
+         "text": {"en": "The RTC raises its interrupt line, and the GIC signals an IRQ to the core. Xen has set `HCR_EL2.IMO = 1`, so the CPU takes the exception to EL2. It doesn't stop at EL1 on the way.",
+                  "de": "Die RTC setzt ihre Interrupt-Leitung, und der GIC meldet dem Kern einen IRQ. Xen hat `HCR_EL2.IMO = 1` gesetzt, also nimmt die CPU die Exception nach EL2. Sie hält unterwegs nicht in EL1 an."}},
+        {"at": "xen", "lit": ["gic"], "ins": "write a list register",
+         "text": {"en": "Xen reads the interrupt number from the GIC: INTID 34. That interrupt belongs to dom0. Xen writes a virtual interrupt into a GIC list register for dom0's virtual CPU.",
+                  "de": "Xen liest die Interrupt-Nummer aus dem GIC: INTID 34. Dieser Interrupt gehört dom0. Xen schreibt einen virtuellen Interrupt in ein List-Register des GIC für die virtuelle CPU von dom0."}},
+        {"at": "k0", "ins": "eret, then the virtual IRQ",
+         "text": {"en": "Xen returns with `eret`. The virtual interrupt is pending, so the core takes an IRQ exception to EL1 and dom0's kernel runs the handler of the `rtc-pl031` driver. The kernel can't tell that Xen was involved.",
+                  "de": "Xen kehrt mit `eret` zurück. Der virtuelle Interrupt steht an, also nimmt der Kern eine IRQ-Exception nach EL1, und der Kernel von dom0 führt den Handler des Treibers `rtc-pl031` aus. Der Kernel kann nicht erkennen, dass Xen beteiligt war."}},
+        {"at": "sh", "ins": "eret",
+         "text": {"en": "The handler finishes, and the kernel returns to the interrupted program with `eret`. The program continues where it stopped.",
+                  "de": "Der Handler ist fertig, und der Kernel kehrt mit `eret` zum unterbrochenen Programm zurück. Das Programm läuft dort weiter, wo es angehalten wurde."}}
+      ]
+    },
+    {
+      "id": "wfi",
+      "label": {"en": "An idle guest: wfi", "de": "Ein untätiger Gast: wfi"},
+      "steps": [
+        {"at": "k1", "ins": "wfi",
+         "text": {"en": "domU's kernel has nothing to run. It executes `wfi`, wait for interrupt.",
+                  "de": "Der Kernel von domU hat nichts zu tun. Er führt `wfi` aus, wait for interrupt."}},
+        {"at": "xen", "ins": "trap to EL2",
+         "text": {"en": "Xen has asked the hardware to trap `wfi`. The instruction doesn't put the core to sleep. It raises an exception to EL2, and `ESR_EL2` holds the reason.",
+                  "de": "Xen hat die Hardware angewiesen, `wfi` zu trappen. Der Befehl legt den Kern nicht schlafen. Er löst eine Exception nach EL2 aus, und `ESR_EL2` enthält den Grund."}},
+        {"at": "xen",
+         "text": {"en": "Xen's scheduler takes the physical CPU from domU's idle virtual CPU and picks one that has work: a virtual CPU of dom0.",
+                  "de": "Xens Scheduler nimmt der untätigen virtuellen CPU von domU die physische CPU weg und wählt eine, die Arbeit hat: eine virtuelle CPU von dom0."}},
+        {"at": "k0", "ins": "eret",
+         "text": {"en": "Xen loads dom0's registers and returns with `eret`. The same physical core now runs dom0. With the option `vwfi=native` Xen doesn't trap `wfi`, and the idle guest keeps its core, for lower interrupt latency.",
+                  "de": "Xen lädt die Register von dom0 und kehrt mit `eret` zurück. Derselbe physische Kern führt jetzt dom0 aus. Mit der Option `vwfi=native` trappt Xen `wfi` nicht, und der untätige Gast behält seinen Kern, für geringere Interrupt-Latenz."}}
+      ]
+    },
+    {
+      "id": "refused",
+      "label": {"en": "A hypercall Xen refuses", "de": "Ein Hypercall, den Xen ablehnt"},
+      "steps": [
+        {"at": "k1", "ins": "hvc #0xEA1",
+         "text": {"en": "domU's kernel runs at EL1, the same level as dom0's kernel. It makes a hypercall that controls another domain, for example one that maps that domain's memory.",
+                  "de": "Der Kernel von domU läuft in EL1, auf derselben Stufe wie der Kernel von dom0. Er macht einen Hypercall, der eine andere Domain steuert, zum Beispiel einen, der deren Speicher einblendet."}},
+        {"at": "xen",
+         "text": {"en": "The CPU is at EL2, in Xen's handler. `ESR_EL2` holds the tag `0xEA1`, and `x16` holds the hypercall number. Xen checks the caller's permission: domU lacks `control_d`.",
+                  "de": "Die CPU ist in EL2, in Xens Handler. `ESR_EL2` enthält die Kennung `0xEA1`, und `x16` enthält die Hypercall-Nummer. Xen prüft die Berechtigung des Aufrufers: domU fehlt `control_d`."}},
+        {"at": "k1", "ins": "eret, x0 = error",
+         "text": {"en": "Xen refuses and returns with `eret`, with an error code in `x0`. `hvc` only asks, and Xen's handler decides. domU has no instruction that enters EL2 any other way.",
+                  "de": "Xen lehnt ab und kehrt mit `eret` zurück, mit einem Fehlercode in `x0`. `hvc` bittet nur, und Xens Handler entscheidet. domU hat keinen Befehl, der auf anderem Weg nach EL2 führt."}}
+      ]
+    }
+  ]
+}

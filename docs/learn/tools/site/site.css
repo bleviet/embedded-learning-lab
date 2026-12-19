@@ -89,6 +89,7 @@ main { min-width: 0; padding: 2rem clamp(1rem, 4vw, 3.5rem) 5rem; }
 .prose :is(h2, h3):hover .anchor { color: var(--accent); }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 .prose li { margin: .25rem 0; }
+.prose a { overflow-wrap: anywhere; }
 .prose code { font: .88em var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: .3rem; padding: .08em .32em; overflow-wrap: anywhere; }
 .prose :not(pre) > code { color: var(--accent-high); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 6px; }
 .prose tbody tr:nth-child(even) { background: color-mix(in srgb, var(--panel) 55%, transparent); }
@@ -130,6 +131,56 @@ figcaption { margin-top: .5rem; color: var(--soft); font-size: .85rem; text-alig
 .anim-ctl button, .anim-ctl select { height: 2rem; min-width: 2rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--card); color: var(--ink); font: inherit; }
 .anim-ctl input[type="range"] { flex: 1; min-width: 4rem; accent-color: var(--accent); }
 .anim-ctl output { font: .8rem var(--mono); color: var(--soft); min-width: 6.5ch; text-align: right; }
+
+/* 3D scenes: floors, boxes and a token, drawn with CSS 3D transforms */
+.scene3d { border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); overflow: hidden; contain: paint; }
+.scene3d figcaption { padding: .5rem .8rem .7rem; }
+.scene-plain { padding: 0 1rem; font-size: .9rem; }
+.s3-bar { display: flex; flex-wrap: wrap; gap: .4rem; padding: .6rem .7rem; border-bottom: 1px solid var(--line); }
+.s3-bar button, .s3-foot button { padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--card); font-size: .85rem; }
+.s3-bar button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-high); font-weight: 600; }
+.s3-view { position: relative; height: 30rem; perspective: 1500px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.s3-view:active { cursor: grabbing; }
+.s3-tools { position: absolute; z-index: 2; top: .5rem; right: .5rem; display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--soft); }
+.s3-tools button { padding: .15rem .55rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--card); font-size: .78rem; }
+.s3-tools input { width: 5rem; accent-color: var(--accent); }
+.s3-world, .s3-world * { transform-style: preserve-3d; }
+.s3-world { position: absolute; left: 55%; top: 52%; width: 0; height: 0;
+  transform: scale(var(--zoom, 1)) rotateX(var(--rx)) rotateZ(var(--rz)); }
+.s3-anim .s3-world, .s3-anim .s3-bb, .s3-anim .s3-floor { transition: transform .5s; }
+.s3-floor { position: absolute; left: -280px; top: -150px; width: 560px; height: 300px;
+  transform: translateZ(calc(var(--gap) * var(--k))); transition: opacity .3s; }
+.s3-slab { position: absolute; inset: 0; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #5c7190); border-radius: 6px;
+  background: color-mix(in srgb, var(--c) 38%, transparent); }
+.s3-floor.on .s3-slab { border-color: var(--brand-2); border-width: 2.5px; }
+.s3-blk { position: absolute; top: 90px; height: 120px; cursor: pointer; }
+.s3-blk i { position: absolute; display: block; background: var(--c); border: 1px solid rgba(0, 0, 0, .28); }
+.s3-blk .t { inset: 0; transform: translateZ(28px); }
+.s3-blk .n, .s3-blk .s { left: 0; width: 100%; height: 28px; transform-origin: 0 0; transform: rotateX(90deg); filter: brightness(.86); }
+.s3-blk .n { top: 0; }
+.s3-blk .s { top: 100%; }
+.s3-blk .w, .s3-blk .e { top: 0; width: 28px; height: 100%; transform-origin: 0 0; transform: rotateY(-90deg); filter: brightness(.74); }
+.s3-blk .w { left: 0; }
+.s3-blk .e { left: 100%; }
+.s3-blk.lit i { background: #ffd24d; }
+.s3-blk.on .t { box-shadow: inset 0 0 0 3px var(--brand-2); }
+.s3-bb { position: absolute; left: 0; top: 0; width: 0; height: 0;
+  transform: translate3d(var(--x), var(--y), var(--z)) rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--rx))); }
+.s3-bb > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: .1rem .45rem; border-radius: .35rem;
+  background: rgba(255, 255, 255, .88); color: #0d1120; font: 600 .78rem var(--sans); pointer-events: none; }
+.s3-bb.lvl > span { transform: translate(-100%, -50%); background: var(--card); color: var(--heading); border: 1px solid var(--line);
+  font: 700 .8rem var(--display); pointer-events: auto; cursor: pointer; }
+.s3-token { transition: transform .7s cubic-bezier(.45, 0, .25, 1); }
+.s3-drag .s3-token { transition: none; }
+.s3-token > b { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--grad); border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.s3-token > span { transform: translate(18px, -50%); background: #0d1120; color: #fff; font: 600 .78rem var(--mono); }
+.s3-token > span:empty { display: none; }
+.s3-foot { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: start; padding: .7rem .8rem; border-top: 1px solid var(--line); background: var(--card); }
+.s3-text { min-height: 5.2rem; font-size: .92rem; line-height: 1.55; }
+.s3-text small { display: block; color: var(--soft); font-size: .78rem; }
+.s3-text p { margin: 0; }
+.s3-foot button:disabled { opacity: .4; cursor: default; }
 
 /* glossary terms */
 .term { border-bottom: 1px dotted var(--accent); cursor: help; }
@@ -203,4 +254,5 @@ details.quiz.again { border-left: 4px solid var(--again); }
   .stepbox { float: none; display: flex; width: fit-content; margin: .5rem 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (max-width: 56rem) { .s3-view { height: 22rem; } .s3-tools span { display: none; } .s3-foot { grid-template-columns: 1fr 1fr; } .s3-text { grid-column: 1 / -1; grid-row: 1; } }
 @media print { .topbar, .sidebar, .toc, .readbar, .pager, .done-slot, .copy { display: none !important; } .layout { display: block; } details > * { display: block; } }
