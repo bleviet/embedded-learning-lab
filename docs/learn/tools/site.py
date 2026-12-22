@@ -405,6 +405,9 @@ class Site:
         boxes = {b["id"] for f in scene["floors"] for b in f["boxes"]}
         for f in scene["floors"]:
             f["note"] = self.md.renderInline(f.get("note", ""))
+            for b in f["boxes"]:
+                if b.get("note"):
+                    b["note"] = self.md.renderInline(b["note"])
         plain_text, fallback = [caption], ""
         for p in scene["paths"]:
             items = ""
@@ -472,11 +475,34 @@ class Site:
     # -------------------------------------------------------------------- pages
 
     def build(self) -> None:
-        if self.out.exists():
-            if any(self.out.iterdir()) and not (self.out / "assets" / "site.js").exists():
-                sys.exit(f"{self.out} exists and is not a site built by this script; not deleting it")
-            shutil.rmtree(self.out)
+        final = self.out
+        if not self.is_ours(final):
+            time.sleep(2)                     # another build may be replacing it right now
+            if not self.is_ours(final):
+                sys.exit(f"{final} exists and is not a site built by this script; not deleting it")
+        # Build next to the target and swap at the end, so a second build running at the
+        # same time (make site-serve) never sees or deletes a half-written site.
+        self.out = final.with_name(f"{final.name}.tmp-{os.getpid()}")
+        shutil.rmtree(self.out, ignore_errors=True)
         (self.out / "assets").mkdir(parents=True)
+        try:
+            self.write_all()
+            shutil.rmtree(final, ignore_errors=True)
+            os.replace(self.out, final)
+        finally:
+            shutil.rmtree(self.out, ignore_errors=True)
+            self.out = final
+
+    @staticmethod
+    def is_ours(path: Path) -> bool:
+        try:
+            # .nojekyll alone is not enough: any GitHub Pages folder can have one
+            return (not path.exists() or not any(path.iterdir())
+                    or ((path / ".nojekyll").exists() and (path / "assets" / "site.js").exists()))
+        except OSError:
+            return False
+
+    def write_all(self) -> None:
         self.discover()
         self.parse()
         for page in self.pages.values():

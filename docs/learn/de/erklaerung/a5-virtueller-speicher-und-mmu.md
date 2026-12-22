@@ -189,6 +189,14 @@ Das ist `GUEST_RAM0_BASE` in Xens öffentlichem Header `xen/include/public/arch-
 Teil der festen *Guest Memory Map*, für die jeder Xen-on-Arm-Gast gebaut wird. In
 Tutorial 2 prüfst du das innerhalb eines Gasts nach.
 
+Auf der Website ist die nächste Abbildung ein Modell, das du drehen kannst. Die drei
+Arten von Adressen sind drei Ebenen: VA, IPA und PA. Verfolge eine Adresse durch
+Stage 1 und Stage 2 nach unten, für dom0 und für domU, und sieh dir zwei Zugriffe an,
+die an einem Loch in der mittleren Ebene enden. Auf GitHub öffnet der Link die
+Datendatei des Modells.
+
+[Drei Adressebenen, mit vier Zugriffen zum Durchgehen](../../scenes/a5-memory-planes.json)
+
 ## 5. Verständnis prüfen
 
 <details>

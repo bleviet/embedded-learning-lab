@@ -397,8 +397,10 @@
         const w = W / cols * b.span - 20, x = W / cols * b.col + 10;
         const blk = el("div", { class: "s3-blk" }, ...["t", "n", "s", "w", "e"].map(c => el("i", { class: c })));
         blk.style.left = x + "px"; blk.style.width = w + "px";
-        blk.addEventListener("click", () => { info = `<small>${f.label} · ${b.label}</small><p>${f.note}</p>`; paint(); });
-        fl.append(blk, bb("", x + w / 2, D / 2 + 42, BOX_H + 16 + "px", el("span", {}, b.label)));
+        if (b.kind) blk.classList.add(b.kind);
+        blk.addEventListener("click", () => { info = `<small>${f.label} · ${b.label}</small><p>${b.note || f.note}</p>`; paint(); });
+        fl.append(blk, bb("", x + w / 2, D / 2 + 42, BOX_H + 16 + "px",
+          el("span", {}, b.label, ...(b.sub ? [el("br"), el("small", {}, b.sub)] : []))));
         where[b.id] = { x: x + w / 2 - W / 2, k: kOf(i), floor: fl, blk };
       });
       f.el = fl;
@@ -406,16 +408,30 @@
     });
     const tokenIns = el("span");
     const token = bb("s3-token", 0, 0, "0px", el("b"), tokenIns);
-    world.append(token);
+    const trail = el("div", { class: "s3-trail" });
+    world.append(trail, token);
+    /* The way the token has come so far: one line per move, from box to box. Each line
+       is two crossed strips, so it stays visible from the side and from above. */
+    const drawTrail = () => {
+      const stops = path.steps.slice(0, step + 1).map(s => where[s.at]).filter((b, i, a) => i === 0 || b !== a[i - 1]);
+      trail.replaceChildren(...stops.slice(1).map((b, i) => {
+        const a = stops[i], za = gap * a.k + BOX_H + 8, zb = gap * b.k + BOX_H + 8;
+        const dx = b.x - a.x, dz = zb - za;
+        const line = el("div", { class: "s3-line" }, el("i"));
+        line.style.width = Math.hypot(dx, dz) + "px";
+        line.style.transform = `translate3d(${a.x}px, 0, ${za}px) rotateY(${Math.atan2(-dz, dx)}rad)`;
+        return line;
+      }));
+    };
 
-    let rx = 62, rz = -32, gap = 96, path = scene.paths[0], step = 0;
+    let rx = 62, rz = -32, gap = Math.round(Math.max(80, Math.min(180, 390 / (n - 1)))), path = scene.paths[0], step = 0;
     const setView = (x, z, anim) => {
       rx = Math.max(0, Math.min(88, x)); rz = z;
       fig.classList.toggle("s3-anim", !!anim);
       fig.style.setProperty("--rx", rx + "deg"); fig.style.setProperty("--rz", rz + "deg");
     };
-    const gapIn = el("input", { type: "range", min: 50, max: 150, value: gap, "aria-label": T.s3gap });
-    gapIn.addEventListener("input", () => { gap = +gapIn.value; fig.classList.remove("s3-anim"); fig.style.setProperty("--gap", gap + "px"); });
+    const gapIn = el("input", { type: "range", min: 50, max: 220, value: gap, "aria-label": T.s3gap });
+    gapIn.addEventListener("input", () => { gap = +gapIn.value; fig.classList.remove("s3-anim"); fig.style.setProperty("--gap", gap + "px"); drawTrail(); });
     view.append(world, el("div", { class: "s3-tools" },
       el("button", { type: "button", onclick: () => setView(62, -32, true) }, "3D"),
       el("button", { type: "button", onclick: () => setView(84, 0, true) }, T.s3front),
@@ -431,6 +447,7 @@
       token.style.setProperty("--y", "0px");
       token.style.setProperty("--z", `calc(var(--gap) * ${at.k} + ${BOX_H + 46}px)`);
       tokenIns.textContent = s.ins || "";
+      drawTrail();
       Object.values(where).forEach(b => { b.blk.classList.remove("on", "lit"); b.floor.classList.remove("on"); });
       at.blk.classList.add("on"); at.floor.classList.add("on");
       (s.lit || []).forEach(id => where[id].blk.classList.add("lit"));

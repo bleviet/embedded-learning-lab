@@ -1,0 +1,117 @@
+{
+  "type": "stack",
+  "columns": 12,
+  "floors": [
+    {
+      "id": "va", "color": "#dae8fc",
+      "label": {"en": "VA · virtual addresses", "de": "VA · virtuelle Adressen"},
+      "note": {"en": "Every address the CPU produces is a virtual address. Stage 1 translates it with tables that the guest's own kernel built (`TTBR0_EL1`, `TTBR1_EL1`).",
+               "de": "Jede Adresse, die die CPU erzeugt, ist eine virtuelle Adresse. Stage 1 übersetzt sie mit Tabellen, die der Kernel des Gasts selbst gebaut hat (`TTBR0_EL1`, `TTBR1_EL1`)."},
+      "boxes": [
+        {"id": "va0", "col": 0, "span": 6, "label": {"en": "a page of dom0", "de": "eine Seite von dom0"}, "sub": "VA 0x0000_aaaa_0000_0000"},
+        {"id": "va1", "col": 6, "span": 6, "label": {"en": "a page of domU", "de": "eine Seite von domU"}, "sub": "VA 0x0000_aaaa_0000_0000"}
+      ]
+    },
+    {
+      "id": "ipa", "color": "#e1d5e7",
+      "label": {"en": "IPA · guest-physical addresses", "de": "IPA · gast-physische Adressen"},
+      "note": {"en": "The intermediate physical address is what the guest believes is physical. It is the result of stage 1. Stage 2 translates it with tables that Xen built, one set per domain (`VTTBR_EL2`). The guest can't see or change them.",
+               "de": "Die Intermediate Physical Address ist das, was der Gast für physisch hält. Sie ist das Ergebnis von Stage 1. Stage 2 übersetzt sie mit Tabellen, die Xen gebaut hat, ein Satz pro Domain (`VTTBR_EL2`). Der Gast kann sie weder sehen noch ändern."},
+      "boxes": [
+        {"id": "ipa0", "col": 0, "span": 4, "label": {"en": "dom0 RAM", "de": "dom0-RAM"}, "sub": "IPA 0xC000_0000"},
+        {"id": "ipa0u", "col": 4, "span": 2, "kind": "hole", "label": {"en": "not mapped", "de": "nicht gemappt"}, "sub": "IPA 0x0900_0000",
+         "note": {"en": "dom0's stage-2 tables have no entry here. The page number 9000 is missing from dom0's `I/O Memory` list in Xen's summary.",
+                  "de": "Die Stage-2-Tabellen von dom0 haben hier keinen Eintrag. Die Seitennummer 9000 fehlt in der `I/O Memory`-Liste von dom0 in Xens Zusammenfassung."}},
+        {"id": "ipa1", "col": 6, "span": 4, "label": {"en": "domU RAM", "de": "domU-RAM"}, "sub": "IPA 0x4000_0000"},
+        {"id": "ipa1g", "col": 10, "span": 2, "kind": "hole", "label": {"en": "not mapped", "de": "nicht gemappt"}, "sub": "IPA 0x0300_1000",
+         "note": {"en": "Xen leaves this hole on purpose. It is where domU expects its virtual GIC distributor (`GUEST_GICV3_GICD_BASE`).",
+                  "de": "Xen lässt dieses Loch absichtlich. Hier erwartet domU seinen virtuellen GIC-Distributor (`GUEST_GICV3_GICD_BASE`)."}}
+      ]
+    },
+    {
+      "id": "pa", "color": "#d5e8d4",
+      "label": {"en": "PA · addresses on the bus", "de": "PA · Adressen auf dem Bus"},
+      "note": {"en": "Only a physical address reaches the interconnect. A domain reaches the memory and the devices that Xen put into its stage-2 tables, and nothing else.",
+               "de": "Nur eine physische Adresse erreicht den Interconnect. Eine Domain erreicht den Speicher und die Geräte, die Xen in ihre Stage-2-Tabellen eingetragen hat, und sonst nichts."},
+      "boxes": [
+        {"id": "pa0", "col": 0, "span": 4, "label": {"en": "RAM given to dom0", "de": "RAM für dom0"}, "sub": "PA 0xC000_0000"},
+        {"id": "uart", "col": 4, "span": 2, "label": {"en": "PL011 UART", "de": "PL011-UART"}, "sub": "PA 0x0900_0000",
+         "note": {"en": "Xen's own console UART. It is in no domain's stage-2 tables.",
+                  "de": "Xens eigener Konsolen-UART. Er steht in den Stage-2-Tabellen keiner Domain."}},
+        {"id": "pa1", "col": 8, "span": 4, "label": {"en": "RAM given to domU", "de": "RAM für domU"},
+         "sub": {"en": "PA: wherever Xen found free RAM", "de": "PA: wo Xen freies RAM fand"}}
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "id": "dom0",
+      "label": {"en": "dom0 reads its memory", "de": "dom0 liest seinen Speicher"},
+      "steps": [
+        {"at": "va0", "ins": "load from a VA",
+         "text": {"en": "A program in dom0 loads from a virtual address. The lower 12 bits pass through both stages unchanged. Only the page number is translated.",
+                  "de": "Ein Programm in dom0 lädt von einer virtuellen Adresse. Die unteren 12 Bits laufen unverändert durch beide Stufen. Nur die Seitennummer wird übersetzt."}},
+        {"at": "ipa0", "ins": "stage 1   (TTBR0_EL1)",
+         "text": {"en": "Stage 1 uses the page tables that dom0's kernel built. The result lies in dom0's RAM, which starts at `0xC000_0000`. dom0's kernel believes that this is the physical address.",
+                  "de": "Stage 1 benutzt die Seitentabellen, die der Kernel von dom0 gebaut hat. Das Ergebnis liegt im RAM von dom0, das bei `0xC000_0000` beginnt. Der Kernel von dom0 hält das für die physische Adresse."}},
+        {"at": "pa0", "ins": "stage 2   (VTTBR_EL2)",
+         "text": {"en": "Stage 2 uses the tables that Xen built for dom0. Xen maps dom0 1:1, so the physical address equals the IPA. The line goes straight down. Only now does the address reach the bus.",
+                  "de": "Stage 2 benutzt die Tabellen, die Xen für dom0 gebaut hat. Xen mappt dom0 1:1, also ist die physische Adresse gleich der IPA. Die Linie geht gerade nach unten. Erst jetzt erreicht die Adresse den Bus."}},
+        {"at": "pa0", "lit": ["uart", "pa1"],
+         "text": {"en": "1:1 says where a mapped address goes. Stage 2 also decides what is mapped at all. Xen's UART and domU's RAM are absent from dom0's stage-2 tables, so dom0 can't reach them, although it runs at EL1.",
+                  "de": "1:1 sagt, wohin eine gemappte Adresse geht. Stage 2 entscheidet außerdem, was überhaupt gemappt ist. Xens UART und das RAM von domU fehlen in den Stage-2-Tabellen von dom0, also kann dom0 sie nicht erreichen, obwohl es in EL1 läuft."}}
+      ]
+    },
+    {
+      "id": "domu",
+      "label": {"en": "domU reads its memory", "de": "domU liest seinen Speicher"},
+      "steps": [
+        {"at": "va1", "ins": "load from a VA",
+         "text": {"en": "A program in domU loads from a virtual address. It can be the same number that a dom0 program uses, because every program is linked for the same addresses.",
+                  "de": "Ein Programm in domU lädt von einer virtuellen Adresse. Es kann dieselbe Zahl sein, die ein dom0-Programm benutzt, denn jedes Programm ist für dieselben Adressen gelinkt."}},
+        {"at": "ipa1", "ins": "stage 1   (TTBR0_EL1)",
+         "text": {"en": "Stage 1 uses domU's own page tables. The result lies in domU's RAM, which every Xen guest on Arm sees from IPA `0x4000_0000` on (`GUEST_RAM0_BASE`).",
+                  "de": "Stage 1 benutzt die eigenen Seitentabellen von domU. Das Ergebnis liegt im RAM von domU, das jeder Xen-Gast auf Arm ab IPA `0x4000_0000` sieht (`GUEST_RAM0_BASE`)."}},
+        {"at": "pa1", "ins": "stage 2   (VTTBR_EL2)",
+         "text": {"en": "Stage 2 uses the tables that Xen built for domU. domU is not mapped 1:1. The physical address is wherever Xen found free RAM when it created the guest, so the line is slanted.",
+                  "de": "Stage 2 benutzt die Tabellen, die Xen für domU gebaut hat. domU ist nicht 1:1 gemappt. Die physische Adresse liegt dort, wo Xen beim Erzeugen des Gasts freies RAM fand, also verläuft die Linie schräg."}},
+        {"at": "pa1", "lit": ["pa0"],
+         "text": {"en": "domU has no way to learn this physical address, and none to reach dom0's RAM. No EL1 instruction disables or changes stage 2.",
+                  "de": "domU hat keine Möglichkeit, diese physische Adresse zu erfahren, und keine, das RAM von dom0 zu erreichen. Kein EL1-Befehl schaltet Stage 2 ab oder verändert sie."}}
+      ]
+    },
+    {
+      "id": "vgic",
+      "label": {"en": "domU writes its virtual GIC", "de": "domU schreibt in seinen virtuellen GIC"},
+      "steps": [
+        {"at": "va1", "ins": "store to a VA",
+         "text": {"en": "domU's kernel stores to a register of its interrupt controller. It uses a virtual address that its own stage-1 tables map to the device.",
+                  "de": "Der Kernel von domU schreibt in ein Register seines Interrupt-Controllers. Er benutzt eine virtuelle Adresse, die seine eigenen Stage-1-Tabellen auf das Gerät abbilden."}},
+        {"at": "ipa1g", "ins": "stage 1   (TTBR1_EL1)",
+         "text": {"en": "Stage 1 succeeds. The result is IPA `0x0300_1000`, where the guest memory map puts the GIC distributor.",
+                  "de": "Stage 1 gelingt. Das Ergebnis ist IPA `0x0300_1000`, wo die Guest Memory Map den GIC-Distributor vorsieht."}},
+        {"at": "ipa1g", "ins": "stage-2 fault to EL2",
+         "text": {"en": "Stage 2 has no entry for this page. The MMU sends nothing to the bus. The CPU takes a stage-2 data abort to EL2.",
+                  "de": "Stage 2 hat für diese Seite keinen Eintrag. Die MMU schickt nichts auf den Bus. Die CPU nimmt einen Stage-2-Data-Abort nach EL2."}},
+        {"at": "ipa1g", "ins": "Xen emulates, then eret",
+         "text": {"en": "Xen reads `ESR_EL2` and `HPFAR_EL2`, the faulting IPA. It recognises the virtual GIC, does what the register write would have done, moves domU's PC past the instruction and returns with `eret`. domU can't tell this apart from a real device.",
+                  "de": "Xen liest `ESR_EL2` und `HPFAR_EL2`, die fehlerhafte IPA. Es erkennt den virtuellen GIC, tut, was der Registerzugriff bewirkt hätte, setzt den PC von domU hinter den Befehl und kehrt mit `eret` zurück. domU kann das nicht von einem echten Gerät unterscheiden."}}
+      ]
+    },
+    {
+      "id": "uart",
+      "label": {"en": "dom0 reaches for Xen's UART", "de": "dom0 greift nach Xens UART"},
+      "steps": [
+        {"at": "va0", "ins": "store to a VA",
+         "text": {"en": "dom0's kernel knows the UART's address, `0x0900_0000`. It may write anything into its own stage-1 tables, so it maps a virtual address to that number and stores to it.",
+                  "de": "Der Kernel von dom0 kennt die Adresse des UARTs, `0x0900_0000`. Er darf alles in seine eigenen Stage-1-Tabellen schreiben, also bildet er eine virtuelle Adresse auf diese Zahl ab und schreibt dorthin."}},
+        {"at": "ipa0u", "ins": "stage 1   (TTBR1_EL1)",
+         "text": {"en": "Stage 1 succeeds. The result, `0x0900_0000`, is only an IPA. The UART is directly below, on the bus plane.",
+                  "de": "Stage 1 gelingt. Das Ergebnis, `0x0900_0000`, ist nur eine IPA. Der UART liegt direkt darunter, auf der Bus-Ebene."}},
+        {"at": "ipa0u", "lit": ["uart"], "ins": "stage-2 fault to EL2",
+         "text": {"en": "Xen never put this page into dom0's stage-2 tables. The MMU sends nothing to the bus, and Xen gets the exception at EL2. The store doesn't reach the UART. For dom0 the device doesn't exist.",
+                  "de": "Xen hat diese Seite nie in die Stage-2-Tabellen von dom0 eingetragen. Die MMU schickt nichts auf den Bus, und Xen bekommt die Exception in EL2. Der Store erreicht den UART nicht. Für dom0 existiert das Gerät nicht."}}
+      ]
+    }
+  ]
+}

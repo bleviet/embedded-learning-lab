@@ -178,6 +178,13 @@ finds free, the guest always sees its RAM starting at IPA `0x4000_0000`. That's
 fixed *guest memory map* that every Xen-on-Arm guest is built for. Tutorial 2 lets you
 check this inside a guest.
 
+On the website, the next figure is a model you can turn. The three kinds of address
+are three planes: VA, IPA and PA. Follow one address down through stage 1 and stage 2,
+for dom0 and for domU, and see two accesses that end at a hole in the middle plane. On
+GitHub the link opens the model's data file.
+
+[Three address planes, with four accesses to step through](../../scenes/a5-memory-planes.json)
+
 ## 5. Check your understanding
 
 <details>
