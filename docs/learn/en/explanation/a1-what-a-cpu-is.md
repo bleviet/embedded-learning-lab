@@ -75,9 +75,10 @@ This is the same split as between an IP's interface specification and its RTL.
 
 The animation below runs the real program
 [`examples/bare-metal-uart/hello.S`](../../examples/bare-metal-uart/hello.S), the same
-one you can run yourself on the lab's emulated CPU. Watch three things: the yellow bar
-(PC) moving through memory, the registers changing, and the text appearing in the
-terminal. Each coloured dot is one transaction on the bus.
+one you can run yourself on the lab's emulated CPU. Watch the yellow bar (PC) moving
+through memory, the registers changing and the text appearing in the terminal. Below
+the CPU, the decoder strip shows the current instruction word split into its fields
+(section 4 explains them). Each coloured dot is one transaction on the bus.
 
 ![Fetch-decode-execute animation](../../img/en/anim-a1-fetch-execute.svg)
 
@@ -106,24 +107,51 @@ instead of a bus address.
 
 ## 4. Instructions are just bit patterns
 
-Here is the `strb w3, [x1]` instruction from the program, as the assembler encodes it:
+Here is the whole program as the assembler encoded it (`objdump -d hello.elf`). Each
+instruction is one 32-bit word in RAM. The third column splits the word into the
+fields the decoder reads, much like you decode a command word in an IP:
 
 ```text
-40000010:  39000023   strb  w3, [x1]
+address      code       bits, grouped by field                      assembly
+0x4000_0000  5800_0241  01011000 0000000000000010010 00001          ldr   x1, =0x09000000
+                        opcode   imm19 = 18          Rt = 1
+0x4000_0004  1000_00e2  0  00    10000  0000000000000000111 00010   adr   x2, msg
+                        op immlo opcode immhi               Rd = 2
+0x4000_0008  3840_1443  00111000010 000000001 01   00010  00011     ldrb  w3, [x2], #1
+                        opcode      imm9 = 1  post Rn = 2 Rt = 3
+0x4000_000c  3400_0063  00110100 0000000000000000011 00011          cbz   w3, 2f
+                        opcode   imm19 = 3           Rt = 3
+0x4000_0010  3900_0023  0011100100 000000000000 00001  00011        strb  w3, [x1]
+                        opcode     imm12 = 0    Rn = 1 Rt = 3
+0x4000_0014  17ff_fffd  000101 11111111111111111111111101           b     1b
+                        opcode imm26 = -3
+0x4000_0018  d503_207f  11010101000000110010 0000011 11111          wfi
+                        opcode (hint)        hint 3  fixed
+0x4000_001c  17ff_ffff  000101 11111111111111111111111111           b     2b
+                        opcode imm26 = -1
 ```
 
-`0x39000023` is the 32-bit word stored in RAM at address `0x40000010`. The decoder
-reads fields from it, much like you decode a command word in an IP:
+Take `strb w3, [x1]` at `0x4000_0010`. The top 10 bits say "store byte, unsigned
+offset". `imm12 = 0` is the offset added to the address. `Rn = 1` names the base
+register `x1`, and `Rt = 3` the data register `w3`.
 
-```text
-0x39000023 = 00111001000000000000000000100011 (binary)
+Three patterns hold for the whole program:
 
-bit:      31 ........ 22   21 .......... 10   9 ... 5   4 ... 0
-          0011100100       000000000000       00001     00011
-          opcode:          imm12 = 0          Rn = 1    Rt = 3
-          "store byte,     (offset added      base      data
-           unsigned offset" to the address)   reg x1    reg w3
-```
+- **The register numbers sit in the same places.** `Rt` or `Rd` is always bits 4 to 0,
+  `Rn` bits 9 to 5. The decoder can read them before it knows what the instruction is,
+  and a register file with fixed read ports needs exactly that.
+- **Targets are offsets from the instruction's own address.** `b 1b` at `0x4000_0014`
+  holds −3, counted in 4-byte words: 0x14 − 3 × 4 = 0x08, the address of label `1`.
+  `cbz` and `ldr` work the same way. `adr` joins `immhi` (7) and `immlo` (0) into one
+  number, 7 × 4 + 0 = 28, and counts in bytes: 0x04 + 28 = 0x20, the address of `msg`.
+  Because no absolute address is encoded, the program runs wherever it is loaded.
+- **`ldr x1, =0x09000000` doesn't contain the constant.** A 32-bit word can't hold a
+  64-bit value. The assembler puts `0x0900_0000` into memory behind the text, at
+  `0x4000_0048`, and encodes a load from PC + 18 × 4. Loading this constant is a bus
+  read, which the animation shows as a green dot.
+
+In memory, the bytes of each word are stored lowest first (*little-endian*): the word
+`5800_0241` is the bytes `41 02 00 58` at `0x4000_0000` to `0x4000_0003`.
 
 There is no magic in "software". A program is a list of such words, put into memory
 by someone (a bootloader, an operating system, QEMU's `-kernel` option). The CPU
@@ -189,7 +217,8 @@ memory. Changing the memory changes the behaviour, with no new bitstream.
 <summary>2. In the animation, why is there a blue dot even for instructions that don't access memory (like <code>cbz</code>)?</summary>
 
 Every instruction must first be **fetched** from memory: a bus read at address PC.
-Only `ldrb` and `strb` also access *data* (green / orange dots).
+Only `ldr`, `ldrb` and `strb` also access *data* (green and orange dots). `ldr x1, =0x09000000`
+reads the constant that the assembler stored at `0x4000_0048`.
 </details>
 
 <details>

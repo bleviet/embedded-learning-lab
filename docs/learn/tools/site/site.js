@@ -26,6 +26,7 @@
       cards: "Practise with flashcards", reveal: "Show meaning", world: "Closest thing in your world",
       left: "left", allKnown: "All terms known. Well done.", close: "Close", none: "Nothing found.",
       play: "Play", pause: "Pause", restart: "Restart", speed: "Speed", reset: "Reset progress",
+      stepBack: "Previous step", stepNext: "Next step", stepOf: "Step",
       resetAsk: "Delete all stored progress (chapters, steps, self-checks)?",
       s3prev: "Back", s3next: "Next step", s3step: "step", s3front: "Side", s3top: "Top", s3gap: "Floor distance",
       s3hint: "3D model. Drag to turn it. Arrow keys step through the journey, Shift and arrow keys turn the model.",
@@ -38,6 +39,7 @@
       cards: "Mit Karteikarten üben", reveal: "Bedeutung zeigen", world: "Am nächsten in deiner Welt",
       left: "übrig", allKnown: "Alle Begriffe gewusst. Gut gemacht.", close: "Schließen", none: "Nichts gefunden.",
       play: "Abspielen", pause: "Pause", restart: "Von vorn", speed: "Tempo", reset: "Fortschritt zurücksetzen",
+      stepBack: "Vorheriger Schritt", stepNext: "Nächster Schritt", stepOf: "Schritt",
       resetAsk: "Den gesamten gespeicherten Fortschritt (Kapitel, Schritte, Selbsttests) löschen?",
       s3prev: "Zurück", s3next: "Nächster Schritt", s3step: "Schritt", s3front: "Seite", s3top: "Oben", s3gap: "Stockwerk-Abstand",
       s3hint: "3D-Modell. Zum Drehen ziehen. Pfeiltasten gehen die Reise durch, Umschalt und Pfeiltasten drehen das Modell.",
@@ -302,6 +304,19 @@
     const svg = $("svg", fig), dur = parseFloat(fig.dataset.dur);
     if (!svg || !dur || !svg.pauseAnimations) return;
     let t = 0, speed = 1, playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, visible = true, prev = null;
+    /* Steps, if the SVG lists them: Next plays one step and stops at its end, Back
+       replays the step before. A step ends where the next one starts. */
+    let marks = [];
+    try { marks = JSON.parse(svg.dataset.steps || "[]"); } catch { /* no steps */ }
+    const ends = marks.map((m, i) => (i + 1 < marks.length ? marks[i + 1][0] : dur) - 0.02);
+    let stopAt = null;
+    const current = () => { let i = -1; marks.forEach((m, j) => { if (m[0] <= t - 0.03) i = j; }); return i; };
+    const playStep = i => {
+      if (i < 0) { t = 0; playing = false; stopAt = null; paint(); return; }
+      if (i >= marks.length) return;
+      t = marks[i][0]; stopAt = ends[i]; playing = true; paint();
+    };
+    const stepOut = el("output", { class: "step" });
     const play = el("button", { type: "button" });
     const range = el("input", { type: "range", min: 0, max: dur, step: 0.05, value: 0, "aria-label": "Time" });
     const out = el("output");
@@ -311,20 +326,41 @@
       svg.setCurrentTime(t);
       range.value = t;
       out.textContent = `${t.toFixed(1)} / ${dur.toFixed(0)} s`;
+      if (marks.length) {
+        const i = current();
+        stepOut.textContent = i < 0 ? "" : `${T.stepOf} ${i + 1} / ${marks.length} · ${marks[i][1]}`;
+      }
       play.textContent = playing ? "❚❚" : "▶";
       play.title = playing ? T.pause : T.play;
       play.setAttribute("aria-label", play.title);
     };
     const tick = now => {
-      if (playing && visible && prev !== null) { t = (t + (now - prev) / 1000 * speed) % dur; paint(); }
+      if (playing && visible && prev !== null) {
+        t += (now - prev) / 1000 * speed;
+        if (stopAt !== null && t >= stopAt) { t = stopAt; stopAt = null; playing = false; }
+        t %= dur;
+        paint();
+      }
       prev = now;
       requestAnimationFrame(tick);
     };
-    play.addEventListener("click", () => { playing = !playing; paint(); });
-    range.addEventListener("input", () => { playing = false; t = +range.value; paint(); });
+    play.addEventListener("click", () => { playing = !playing; stopAt = null; paint(); });
+    range.addEventListener("input", () => { playing = false; stopAt = null; t = +range.value; paint(); });
     sel.addEventListener("change", () => { speed = +sel.value; });
     const restart = el("button", { type: "button", title: T.restart, "aria-label": T.restart, onclick: () => { t = 0; paint(); } }, "⏮");
     $(".anim-ctl", fig).append(play, restart, range, out, sel);
+    if (marks.length) {
+      const back = el("button", { type: "button", class: "stepbtn", onclick: () => playStep(current() - 1) }, "◀ " + T.stepBack);
+      const next = el("button", { type: "button", class: "stepbtn", onclick: () => playStep(current() + 1) }, T.stepNext + " ▶");
+      fig.insertBefore(el("div", { class: "anim-steps" }, back, stepOut, next), $(".anim-ctl", fig));
+      fig.tabIndex = 0;
+      fig.addEventListener("keydown", e => {
+        if (e.target !== fig) return;
+        if (e.key === "ArrowRight") { e.preventDefault(); next.click(); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); back.click(); }
+      });
+      playing = false;            // with steps, wait for the reader
+    }
     new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(fig);
     svg.pauseAnimations();
     paint();

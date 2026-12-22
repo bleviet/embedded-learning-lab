@@ -11,6 +11,7 @@ which a static diagram cannot.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -97,8 +98,14 @@ def caption_block(x, y, items, T, width=110, size=14):
     return "".join(out)
 
 
-def svg(w, h, body, title):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+def svg(w, h, body, title, steps=None):
+    """steps: optional [(start time, label)]. The learning website reads them from the
+    data-steps attribute to offer Back / Next buttons; other viewers ignore it."""
+    data = ""
+    if steps:
+        data = ' data-steps="' + escape(json.dumps([[round(t, 4), s] for t, s in steps], ensure_ascii=False),
+                                        {'"': "&quot;"}) + '"'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="{w}" height="{h}" viewBox="0 0 {w} {h}"{data}>'
             f'<title>{escape(title)}</title>'
             f'<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
             f'<path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>'
@@ -114,25 +121,62 @@ def rect(x, y, w, h, fill="#fff", stroke="#666", rx=6, extra="", anim=""):
 # =====================================================================================
 def anim_fetch_execute(lang: str) -> str:
     L = (lambda en, de: en if lang == "en" else de)
+    # (address, machine code, label, assembly): objdump -d of examples/bare-metal-uart/hello.S
     prog = [
-        ("0x40000000", "", "ldr  x1, =0x09000000"),
-        ("0x40000004", "", "adr  x2, msg"),
-        ("0x40000008", "1:", "ldrb w3, [x2], #1"),
-        ("0x4000000c", "", "cbz  w3, 2f"),
-        ("0x40000010", "", "strb w3, [x1]"),
-        ("0x40000014", "", "b    1b"),
-        ("0x40000018", "2:", "wfi"),
+        ("0x4000_0000", "5800_0241", "", "ldr  x1, =0x09000000"),
+        ("0x4000_0004", "1000_00e2", "", "adr  x2, msg"),
+        ("0x4000_0008", "3840_1443", "1:", "ldrb w3, [x2], #1"),
+        ("0x4000_000c", "3400_0063", "", "cbz  w3, 2f"),
+        ("0x4000_0010", "3900_0023", "", "strb w3, [x1]"),
+        ("0x4000_0014", "17ff_fffd", "", "b    1b"),
+        ("0x4000_0018", "d503_207f", "2:", "wfi"),
+        ("0x4000_001c", "17ff_ffff", "", "b    2b"),
     ]
+    # The fields the decoder reads from each word: (bits, kind, short name), and what the
+    # instruction does with them. kind: op = fixed opcode bits, reg = a register number,
+    # imm = an immediate value.
+    fields = [
+        [("01011000", "op", "opcode"), ("0000000000000010010", "imm", "imm19 = 18"), ("00001", "reg", "Rt = 1")],
+        [("0", "op", "op"), ("00", "imm", "immlo"), ("10000", "op", "opcode"),
+         ("0000000000000000111", "imm", "immhi"), ("00010", "reg", "Rd = 2")],
+        [("00111000010", "op", "opcode"), ("000000001", "imm", "imm9 = 1"), ("01", "op", L("post", "Post")),
+         ("00010", "reg", "Rn = 2"), ("00011", "reg", "Rt = 3")],
+        [("00110100", "op", "opcode"), ("0000000000000000011", "imm", "imm19 = 3"), ("00011", "reg", "Rt = 3")],
+        [("0011100100", "op", "opcode"), ("000000000000", "imm", "imm12 = 0"), ("00001", "reg", "Rn = 1"),
+         ("00011", "reg", "Rt = 3")],
+        [("000101", "op", "opcode"), ("11111111111111111111111101", "imm", "imm26 = -3")],
+        [("11010101000000110010", "op", "opcode HINT"), ("0000011", "imm", L("hint 3", "Hint 3")), ("11111", "op", "")],
+        [("000101", "op", "opcode"), ("11111111111111111111111111", "imm", "imm26 = -1")],
+    ]
+    meaning = [
+        L("LDR (literal), 64 bit: x1 = the 8 bytes at PC + 18 × 4 = 0x4000_0048",
+          "LDR (Literal), 64 Bit: x1 = die 8 Bytes bei PC + 18 × 4 = 0x4000_0048"),
+        L("ADR: x2 = PC + 28 (immhi:immlo) = 0x4000_0020", "ADR: x2 = PC + 28 (immhi:immlo) = 0x4000_0020"),
+        L("LDRB, post-index: w3 = the byte at x2, then x2 = x2 + 1",
+          "LDRB, Post-Index: w3 = das Byte bei x2, dann x2 = x2 + 1"),
+        L("CBZ, 32 bit: if w3 = 0, then PC = PC + 3 × 4 = 0x4000_0018",
+          "CBZ, 32 Bit: wenn w3 = 0, dann PC = PC + 3 × 4 = 0x4000_0018"),
+        L("STRB: write the byte in w3 to address x1 + 0", "STRB: das Byte in w3 an Adresse x1 + 0 schreiben"),
+        L("B: PC = PC - 3 × 4 = 0x4000_0008", "B: PC = PC - 3 × 4 = 0x4000_0008"),
+        L("HINT 3 = WFI: wait for interrupt, no operands", "HINT 3 = WFI: auf Interrupt warten, keine Operanden"),
+        L("B: PC = PC - 1 × 4 = 0x4000_0018", "B: PC = PC - 1 × 4 = 0x4000_0018"),
+    ]
+    for (_a, hx, _l, _i), fs in zip(prog, fields):
+        bits = "".join(f[0] for f in fs)
+        assert len(bits) == 32 and int(bits, 2) == int(hx.replace("_", ""), 16), hx
     msg = "Hello"
     full = "Hello from a CPU store instruction!"
     S = 1.6            # seconds per instruction
     ph = S / 3         # fetch / decode / execute
+    LIT = 0x40000048   # where the assembler put the constant for ldr x1, =0x09000000
     steps = []         # (instr index, caption, regs-after dict, effect)
-    steps.append((0, L("ldr x1, =0x09000000 – put the UART's address into register x1. Nothing leaves the CPU except the instruction fetch.",
-                       "ldr x1, =0x09000000 – die Adresse des UARTs in Register x1 laden. Außer dem Befehlsabruf verlässt nichts die CPU."),
-                  {"x1": "0x0000000009000000"}, None))
-    steps.append((1, L("adr x2, msg – x2 = address of the text in memory (0x40000020).",
-                       "adr x2, msg – x2 = Adresse des Textes im Speicher (0x40000020)."),
+    steps.append((0, L("ldr x1, =0x09000000 – a bus READ. The assembler stored the constant 0x09000000 in memory, at 0x4000_0048 "
+                       "behind the text. The instruction loads it from there into x1: the UART's address.",
+                       "ldr x1, =0x09000000 – ein Bus-LESEZUGRIFF. Der Assembler hat die Konstante 0x09000000 im Speicher abgelegt, "
+                       "bei 0x4000_0048 hinter dem Text. Der Befehl lädt sie von dort nach x1: die Adresse des UARTs."),
+                  {"x1": "0x0000000009000000"}, ("lit", None)))
+    steps.append((1, L("adr x2, msg – x2 = address of the text in memory (0x40000020). The CPU computes it from the PC; nothing is read.",
+                       "adr x2, msg – x2 = Adresse des Textes im Speicher (0x40000020). Die CPU berechnet sie aus dem PC; nichts wird gelesen."),
                   {"x2": "0x0000000040000020"}, None))
     for i, ch in enumerate(msg):
         a = 0x40000020 + i
@@ -157,7 +201,7 @@ def anim_fetch_execute(lang: str) -> str:
                       {}, None))
     steps.append((2, L("… the same 4 instructions run for every character. At the end of the text, ldrb reads the 0 byte that ends the string.",
                        "… dieselben 4 Befehle laufen für jedes Zeichen. Am Ende des Textes liest ldrb das 0-Byte, das den String abschließt."),
-                  {"w3": "0x00", "x2": "0x0000000040000044"}, ("write", full)))
+                  {"w3": "0x00", "x2": "0x0000000040000045"}, ("end", full)))
     steps.append((3, L("cbz w3, 2f – now w3 IS zero, so the branch is taken: PC = 0x40000018 (label 2).",
                        "cbz w3, 2f – jetzt IST w3 null, also wird gesprungen: PC = 0x40000018 (Label 2)."),
                   {}, None))
@@ -167,34 +211,54 @@ def anim_fetch_execute(lang: str) -> str:
     HOLD = 4.0
     T = len(steps) * S + HOLD
 
-    W, H = 980, 600
+    W, H = 980, 720
     b = []
     b.append(text(20, 34, L("Fetch – decode – execute: docs/learn/examples/bare-metal-uart/hello.S running on the lab's CPU",
                             "Holen – dekodieren – ausführen: docs/learn/examples/bare-metal-uart/hello.S auf der CPU des Labs"),
                   18, "bold"))
-    # memory panel
-    b.append(rect(20, 55, 360, 335, "#d5e8d4", "#82b366"))
+    # memory panel: address, machine code, label, assembly
+    PB = 440          # bottom of the three panels
+    b.append(rect(20, 55, 360, PB - 55, "#d5e8d4", "#82b366"))
     b.append(text(35, 80, L("RAM (program and data)", "RAM (Programm und Daten)"), 15, "bold"))
-    LY = lambda i: 112 + i * 30
-    for i, (addr, lab, ins) in enumerate(prog):
-        b.append(text(35, LY(i), addr, 13, family=MONO, fill="#555"))
-        b.append(text(130, LY(i), lab, 13, family=MONO, fill="#9673a6", weight="bold"))
-        b.append(text(160, LY(i), ins, 13, family=MONO))
+    XA, XH, XL, XI = 30, 112, 198, 220
+    b.append(text(XA, 102, L("address", "Adresse"), 11, fill="#555"))
+    b.append(text(XH, 102, L("machine code", "Maschinencode"), 11, fill="#555"))
+    b.append(text(XI, 102, L("assembly", "Assembler"), 11, fill="#555"))
+    LY = lambda i: 124 + i * 22
+    for i, (addr, hx, lab, ins) in enumerate(prog):
+        b.append(text(XA, LY(i), addr, 12, family=MONO, fill="#555"))
+        b.append(text(XH, LY(i), hx, 12, family=MONO, fill="#1f4e79"))
+        b.append(text(XL, LY(i), lab, 12, family=MONO, fill="#9673a6", weight="bold"))
+        b.append(text(XI, LY(i), ins, 12, family=MONO))
     # current-instruction highlight (moves)
     hl_pts = []
     for k, (idx, *_r) in enumerate(steps):
-        hl_pts += [(k * S, LY(idx) - 19), (k * S + S - 0.001, LY(idx) - 19)]
-    b.append(f'<rect x="28" y="{LY(0) - 19}" width="344" height="26" rx="4" fill="#ffd966" opacity="0.55">'
+        hl_pts += [(k * S, LY(idx) - 16), (k * S + S - 0.001, LY(idx) - 16)]
+    b.append(f'<rect x="26" y="{LY(0) - 16}" width="348" height="22" rx="4" fill="#ffd966" opacity="0.55">'
              f'{track("y", hl_pts, T)}</rect>')
-    # message bytes
-    b.append(text(35, 335, "0x40000020", 13, family=MONO, fill="#555"))
-    b.append(text(130, 335, "msg:", 13, family=MONO, fill="#9673a6", weight="bold"))
-    for i, ch in enumerate(msg + "…"):
-        b.append(rect(160 + i * 30, 318, 26, 24, "#fff", "#82b366", 3))
-        b.append(text(173 + i * 30, 335, ch, 13, family=MONO, anchor="middle"))
-    b.append(text(35, 372, L("(each box = 1 byte; the string ends with a 0 byte)", "(jedes Kästchen = 1 Byte; der String endet mit einem 0-Byte)"), 12, fill="#555"))
+    # data: the text as rows of 4 bytes, and the constant for ldr x1
+    DY = LY(len(prog)) + 8
+    b.append(f'<line x1="28" y1="{DY - 16}" x2="372" y2="{DY - 16}" stroke="#82b366" stroke-dasharray="4 3"/>')
+    data = [("0x4000_0020", "48 65 6c 6c", "msg:", "'H' 'e' 'l' 'l'"),
+            ("0x4000_0024", "6f 20 66 72", "", "'o' ' ' 'f' 'r'"),
+            ("…", "", "", ""),
+            ("0x4000_0044", "00", "", L("'\\0' ends the text", "'\\0' = Ende des Texts")),
+            ("0x4000_0048", "0900_0000", "", L("constant for ldr x1", "Konstante für ldr x1"))]
+    DYi = lambda i: DY + i * 20
+    XD = XI + 14
+    for i, (addr, hx, lab, what) in enumerate(data):
+        b.append(text(XA, DYi(i), addr, 12, family=MONO, fill="#555"))
+        b.append(text(XH, DYi(i), hx, 12, family=MONO, fill="#1f4e79"))
+        b.append(text(XL, DYi(i), lab, 12, family=MONO, fill="#9673a6", weight="bold"))
+        b.append(text(XD, DYi(i), what, 12, family=MONO))
+    CH = 7.2          # width of one character at 12 px
+    BX = lambda i: XD + (4 * (i % 4) + 1.5) * CH              # the character of byte i of the text
+    BY = lambda i: DYi(i // 4) - 4
+    LITY = DYi(4)
+    b.append(text(XA, PB - 14, L("Words are stored little-endian: 5800_0241 is the bytes 41 02 00 58.",
+                                 "Wörter liegen little-endian: 5800_0241 sind die Bytes 41 02 00 58."), 11, fill="#555"))
     # CPU panel
-    b.append(rect(410, 55, 260, 335, "#dae8fc", "#6c8ebf"))
+    b.append(rect(410, 55, 260, PB - 55, "#dae8fc", "#6c8ebf"))
     b.append(text(425, 80, L("CPU core", "CPU-Kern"), 15, "bold"))
     b.append(text(425, 112, "PC", 14, "bold"))
     b.append(timed_text(470, 112, [(k * S, (k + 1) * S if k < len(steps) - 1 else T, prog[idx][0])
@@ -226,13 +290,13 @@ def anim_fetch_execute(lang: str) -> str:
     b.append(text(425, 330, L("x1–x30: 64-bit registers;", "x1–x30: 64-Bit-Register;"), 12, fill="#444"))
     b.append(text(425, 348, L("w3 = the lower 32 bits of x3", "w3 = die unteren 32 Bit von x3"), 12, fill="#444"))
     # UART panel
-    b.append(rect(700, 55, 260, 335, "#ffe6cc", "#d79b00"))
+    b.append(rect(700, 55, 260, PB - 55, "#ffe6cc", "#d79b00"))
     b.append(text(715, 80, L("UART (PL011) @ 0x09000000", "UART (PL011) @ 0x09000000"), 15, "bold"))
     b.append(text(715, 104, L("your terminal:", "dein Terminal:"), 13, fill="#555"))
     b.append(rect(715, 115, 230, 120, "#1e1e1e", "#444", 4))
     outs = [(0.0, "")]
     for k, (_i, _c, _u, eff) in enumerate(steps):
-        if eff and eff[0] == "write":
+        if eff and eff[0] in ("write", "end"):
             outs.append((k * S + 2 * ph + 0.15, eff[1]))
     items = [(t, outs[i + 1][0] if i + 1 < len(outs) else T, s) for i, (t, s) in enumerate(outs)]
     for t0, t1, s in items:
@@ -246,37 +310,73 @@ def anim_fetch_execute(lang: str) -> str:
     b.append(text(715, 316, L("bank (memory-mapped I/O).", "UARTs (Memory-mapped I/O)."), 12, fill="#444"))
     # static bus lines
     b.append('<line x1="380" y1="112" x2="410" y2="112" stroke="#999" stroke-width="2" marker-end="url(#ah)"/>')
-    b.append('<line x1="380" y1="330" x2="410" y2="240" stroke="#999" stroke-width="2" marker-end="url(#ah)"/>')
+    b.append(f'<line x1="380" y1="{DYi(1)}" x2="410" y2="240" stroke="#999" stroke-width="2" marker-end="url(#ah)"/>')
     b.append('<line x1="670" y1="280" x2="700" y2="190" stroke="#999" stroke-width="2" marker-end="url(#ah)"/>')
-    # moving dots: instruction fetch on every step, data read for ldrb, data write for strb
+    # moving dots: instruction fetch on every step, data read for ldr and ldrb, data write for strb
     for k, (idx, _c, _u, eff) in enumerate(steps):
         t0 = k * S
+        te = t0 + 2 * ph
         b.append(f'<circle r="7" fill="#2a7ae2" opacity="0" cy="{LY(idx) - 5}">'
                  f'{track("cx", [(t0, 300), (t0 + ph, 420)], T)}'
                  f'{track("cy", [(t0, LY(idx) - 5), (t0 + ph, 112)], T)}{vis(t0, t0 + ph, T)}</circle>')
-        if eff and eff[0] == "read" or (k == len(steps) - 3):
-            i = eff[1] if eff and eff[0] == "read" else 5
-            te = t0 + 2 * ph
-            b.append(f'<circle r="7" fill="#2e8b57" opacity="0">{track("cx", [(te, 173 + i * 30), (te + ph, 430)], T)}'
-                     f'{track("cy", [(te, 330), (te + ph, 230)], T)}{vis(te, te + ph, T)}</circle>')
-        if eff and eff[0] == "write" and k < len(steps) - 3:
-            te = t0 + 2 * ph
+        src = None
+        if eff and eff[0] == "lit":
+            src = (XH + 35, LITY - 4)
+        elif eff and eff[0] == "read":
+            src = (BX(eff[1]), BY(eff[1]))
+        elif eff and eff[0] == "end":
+            src = (XH + 8, DYi(3) - 4)
+        if src:
+            b.append(f'<circle r="7" fill="#2e8b57" opacity="0">{track("cx", [(te, src[0]), (te + ph, 430)], T)}'
+                     f'{track("cy", [(te, src[1]), (te + ph, 230)], T)}{vis(te, te + ph, T)}</circle>')
+        if eff and eff[0] == "write":
             b.append(f'<circle r="7" fill="#e67e22" opacity="0">{track("cx", [(te, 640), (te + ph, 720)], T)}'
                      f'{track("cy", [(te, 290), (te + ph, 180)], T)}{vis(te, te + ph, T)}</circle>')
+    # decoder strip: the current word, split into the fields the decoder reads
+    SY = PB + 15
+    b.append(rect(20, SY, 940, 92, "#f5f9ff", "#6c8ebf"))
+    b.append(text(35, SY + 22, L("decoder: the instruction word, split into its fields",
+                                 "Decoder: das Befehlswort, in seine Felder zerlegt"), 13, "bold"))
+    COL = {"op": ("#e1d5e7", "#6a3d7a"), "reg": ("#dae8fc", "#1f4e79"), "imm": ("#ffe6cc", "#8a5300")}
+    CW = 8.4          # width of one bit
+    for k, (idx, *_r) in enumerate(steps):
+        t0, t1 = k * S + ph, (k + 1) * S if k < len(steps) - 1 else T
+        parts = [text(35, SY + 55, f"0x{prog[idx][1].replace('_', '')}", 14, "bold", family=MONO)]
+        x = 135
+        for j, (bits, kind, name) in enumerate(fields[idx]):
+            w = len(bits) * CW
+            fill, ink = COL[kind]
+            parts.append(rect(x, SY + 36, w, 26, fill, ink, 3))
+            parts.append(text(x + w / 2, SY + 54, bits, 13, family=MONO, anchor="middle", fill=ink))
+            if name:      # names alternate between two rows, so narrow fields don't collide
+                parts.append(text(x + w / 2, SY + 76 + (j % 2) * 13, name, 11, anchor="middle", fill=ink))
+            x += w + 5
+        parts.append(caption_block(x + 12, SY + 47, [(0, T, meaning[idx])], T, 52, 13))
+        b.append(f'<g opacity="0">{"".join(parts)}{vis(t0, t1, T)}</g>')
+    lg2 = [("op", L("opcode (fixed bits)", "Opcode (feste Bits)")), ("reg", L("register number", "Registernummer")),
+           ("imm", L("immediate value", "Direktwert"))]
+    for i, (kind, nm) in enumerate(lg2):
+        x = 560 + i * 135
+        b.append(rect(x, SY + 10, 12, 12, COL[kind][0], COL[kind][1], 2))
+        b.append(text(x + 17, SY + 21, nm, 11, fill="#444"))
     # caption
-    b.append(rect(20, 410, 940, 120, "#fff2cc", "#d6b656"))
+    CY = SY + 107
+    b.append(rect(20, CY, 940, 100, "#fff2cc", "#d6b656"))
     caps = [(k * S, (k + 1) * S if k < len(steps) - 1 else T, c) for k, (_i, c, _u, _e) in enumerate(steps)]
-    b.append(caption_block(35, 440, caps, T, 120, 15))
+    b.append(caption_block(35, CY + 28, caps, T, 120, 15))
     # legend
     lg = [("#2a7ae2", L("instruction fetch (bus read)", "Befehlsabruf (Bus-Lesen)")),
-          ("#2e8b57", L("data read (ldrb)", "Daten lesen (ldrb)")),
+          ("#2e8b57", L("data read (ldr, ldrb)", "Daten lesen (ldr, ldrb)")),
           ("#e67e22", L("data write (strb) to the UART", "Daten schreiben (strb) zum UART"))]
     for i, (col, nm) in enumerate(lg):
         x = 30 + i * 310
-        b.append(f'<circle cx="{x}" cy="560" r="7" fill="{col}"/>')
-        b.append(text(x + 14, 565, nm, 13))
-    b.append(text(960, 590, L(f"loop: {T:.0f} s", f"Schleife: {T:.0f} s"), 11, fill="#888", anchor="end"))
-    return svg(W, H, "".join(b), L("Fetch-decode-execute animation", "Animation Holen-Dekodieren-Ausführen"))
+        b.append(f'<circle cx="{x}" cy="{H - 22}" r="7" fill="{col}"/>')
+        b.append(text(x + 14, H - 17, nm, 13))
+    b.append(text(960, H - 4, L(f"loop: {T:.0f} s", f"Schleife: {T:.0f} s"), 11, fill="#888", anchor="end"))
+    phase = [L("fetch", "holen"), L("decode", "dekodieren"), L("execute", "ausführen")]
+    marks = [(k * S + p * ph, f"{' '.join(prog[idx][3].split())} · {phase[p]}")
+             for k, (idx, *_r) in enumerate(steps) for p in range(3)]
+    return svg(W, H, "".join(b), L("Fetch-decode-execute animation", "Animation Holen-Dekodieren-Ausführen"), marks)
 
 
 # =====================================================================================

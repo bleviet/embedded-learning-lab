@@ -138,34 +138,55 @@ def a1_cpu_block(d: Diagram):
     bus = d.box("<b>Bus master</b><br>address<br>data<br>read/write",
                 "<b>Bus-Master</b><br>Adresse<br>Daten<br>lesen/schreiben", 440, 230, 100, 190, CPU)
     ic = d.box("<b>Interconnect</b><br>(address decoder)", "<b>Interconnect</b><br>(Adressdecoder)",
-               600, 60, 50, 380, PER + "horizontal=0;")
-    ram = d.box("<b>RAM</b> (program + data) ← instructions and data<br><font face='Courier New' style='font-size:11px'>"
-                "0x4000_0000  ldr  x1, =0x09000000<br>"
-                "0x4000_0004  adr  x2, msg<br>"
-                "0x4000_0008  ldrb w3, [x2], #1<br>"
-                "0x4000_000c  cbz  w3, 2f<br>"
-                "0x4000_0010  strb w3, [x1]<br>"
-                "0x4000_0014  b    1b<br>"
-                "0x4000_0020  'H','e','l','l','o',…</font>",
-                "<b>RAM</b> (Programm + Daten) ← Befehle und Daten<br><font face='Courier New' style='font-size:11px'>"
-                "0x4000_0000  ldr  x1, =0x09000000<br>"
-                "0x4000_0004  adr  x2, msg<br>"
-                "0x4000_0008  ldrb w3, [x2], #1<br>"
-                "0x4000_000c  cbz  w3, 2f<br>"
-                "0x4000_0010  strb w3, [x1]<br>"
-                "0x4000_0014  b    1b<br>"
-                "0x4000_0020  'H','e','l','l','o',…</font>",
-                690, 60, 300, 190, MEM + "align=left;spacingLeft=8;")
+               595, 60, 45, 380, PER + "horizontal=0;")
+    # address | machine code | assembly, from objdump -d of examples/bare-metal-uart/hello.S
+    code = [
+        ("0x4000_0000", "5800_0241", "  ", "ldr  x1, =0x09000000"),
+        ("0x4000_0004", "1000_00e2", "  ", "adr  x2, msg"),
+        ("0x4000_0008", "3840_1443", "1:", "ldrb w3, [x2], #1"),
+        ("0x4000_000c", "3400_0063", "  ", "cbz  w3, 2f"),
+        ("0x4000_0010", "3900_0023", "  ", "strb w3, [x1]"),
+        ("0x4000_0014", "17ff_fffd", "  ", "b    1b"),
+        ("0x4000_0018", "d503_207f", "2:", "wfi"),
+        ("0x4000_001c", "17ff_ffff", "  ", "b    2b"),
+    ]
+
+    def ram_label(title, head, data, note):
+        nb = lambda t: t.replace(" ", "&nbsp;")
+        lines = [nb(f"{head[0]:<13}{head[1]:<14}{head[2]}")]
+        lines += [nb(f"{a}  <font color='#1f4e79'>{h}</font>  <font color='#9673a6'><b>{l}</b></font> {i}")
+                  for a, h, l, i in code]
+        lines.append("<font color='#82b366'>" + nb("-" * 48) + "</font>")
+        lines += [nb(f"{a:<11}  <font color='#1f4e79'>{h:<12}</font>{l:<5}{w}") for a, h, l, w in data]
+        sans = "<font face='Helvetica' style='font-size:13px'>"
+        return (f"{sans}{title}</font><br>{'<br>'.join(lines)}"
+                f"<br><font face='Helvetica'><i>{note}</i></font>")
+
+    ram = d.box(ram_label("<b>RAM</b> (program + data)", ("address", "machine code", "assembly"),
+                          [("0x4000_0020", "48 65 6c 6c", "msg:", "'H' 'e' 'l' 'l'"),
+                           ("0x4000_0024", "6f 20 66 72", "", "'o' ' ' 'f' 'r'"),
+                           ("…", "", "", ""),
+                           ("0x4000_0044", "00", "", "'\\0' ends the text"),
+                           ("0x4000_0048", "0900_0000", "", "constant for ldr x1")],
+                          "Words are stored little-endian: 5800_0241 is the bytes 41 02 00 58."),
+                ram_label("<b>RAM</b> (Programm + Daten)", ("Adresse", "Maschinencode", "Assembler"),
+                          [("0x4000_0020", "48 65 6c 6c", "msg:", "'H' 'e' 'l' 'l'"),
+                           ("0x4000_0024", "6f 20 66 72", "", "'o' ' ' 'f' 'r'"),
+                           ("…", "", "", ""),
+                           ("0x4000_0044", "00", "", "'\\0' = Ende des Texts"),
+                           ("0x4000_0048", "0900_0000", "", "Konstante für ldr x1")],
+                          "Wörter liegen little-endian: 5800_0241 sind die Bytes 41 02 00 58."),
+                665, 55, 345, 250, MEM + "align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Courier New;fontSize=11;")
     uart = d.box("<b>UART (PL011)</b> – an IP core<br>register bank at <font face='Courier New'>0x0900_0000</font>",
                  "<b>UART (PL011)</b> – ein IP-Core<br>Registerbank bei <font face='Courier New'>0x0900_0000</font>",
-                 690, 330, 300, 70, PER)
+                 665, 350, 345, 70, PER)
     d.edge(pc, dec, "", "", EDGE)
     d.edge(dec, alu, "", "", EDGE + "exitX=0.288;exitY=1;entryX=0.5;entryY=0;")
     d.edge(rf, alu, "", "", EDGE + "startArrow=block;startFill=1;")
     d.edge(lsu, bus, "", "", EDGE)
     d.edge(bus, ic, "", "", EDGE + FLOW + "startArrow=block;startFill=1;")
-    d.edge(ic, ram, "", "", EDGE + FLOW + "startArrow=block;startFill=1;")
-    d.edge(ic, uart, "", "", EDGE + FLOW)
+    d.edge(ic, ram, "", "", EDGE + FLOW + "startArrow=block;startFill=1;exitX=1;exitY=0.34;entryX=0;entryY=0.5;")
+    d.edge(ic, uart, "", "", EDGE + FLOW + "exitX=1;exitY=0.855;entryX=0;entryY=0.5;")
     d.box("<b>The loop the CPU repeats forever:</b> ① fetch the instruction at PC from memory → ② decode it → "
           "③ execute it (compute in the ALU, or read/write memory) → PC = PC + 4 (or a jump target) → again.<br>"
           "<b>The idea for an IP designer:</b> your FSM has its behaviour fixed in VHDL. A CPU's FSM is generic: what it does "
@@ -174,7 +195,7 @@ def a1_cpu_block(d: Diagram):
           "③ ausführen (in der ALU rechnen oder Speicher lesen/schreiben) → PC = PC + 4 (oder Sprungziel) → von vorn.<br>"
           "<b>Die Idee für IP-Entwickler:</b> Das Verhalten deiner FSM steht fest im VHDL. Die FSM einer CPU ist generisch: Was sie als Nächstes tut, "
           "steht in einem <i>Befehlswort</i>, das sie aus dem Speicher liest. Software ist einfach der Inhalt dieses Speichers.",
-          20, 460, 970, 80, NOTE)
+          20, 460, 990, 80, NOTE)
 
 
 # =====================================================================================

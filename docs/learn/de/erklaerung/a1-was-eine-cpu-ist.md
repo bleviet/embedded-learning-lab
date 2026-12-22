@@ -81,9 +81,10 @@ zwischen der Schnittstellenspezifikation eines IP und seinem RTL.
 Die Animation unten führt das echte Programm
 [`examples/bare-metal-uart/hello.S`](../../examples/bare-metal-uart/hello.S) aus,
 dasselbe, das du selbst auf der emulierten CPU des Labs laufen lassen kannst. Achte auf
-drei Dinge: den gelben Balken (PC), der durch den Speicher wandert, die Register, die
-sich ändern, und den Text, der im Terminal erscheint. Jeder farbige Punkt ist eine
-Transaktion auf dem Bus.
+den gelben Balken (PC), der durch den Speicher wandert, auf die Register, die sich
+ändern, und auf den Text, der im Terminal erscheint. Unter der CPU zeigt der
+Decoder-Streifen das aktuelle Befehlswort, in seine Felder zerlegt (Abschnitt 4 erklärt
+sie). Jeder farbige Punkt ist eine Transaktion auf dem Bus.
 
 ![Animation von Holen, Dekodieren und Ausführen](../../img/de/anim-a1-fetch-execute.svg)
 
@@ -112,25 +113,53 @@ Busadresse anspricht.
 
 ## 4. Befehle sind nur Bitmuster
 
-Hier ist der Befehl `strb w3, [x1]` aus dem Programm, so wie der Assembler ihn kodiert:
+Hier ist das ganze Programm, so wie der Assembler es kodiert hat (`objdump -d hello.elf`).
+Jeder Befehl ist ein 32-Bit-Wort im RAM. Die dritte Spalte zerlegt das Wort in die
+Felder, die der Decoder liest, ganz ähnlich wie du in einem IP ein Kommandowort
+dekodierst:
 
 ```text
-40000010:  39000023   strb  w3, [x1]
+Adresse      Code       Bits, nach Feldern gruppiert                Assembler
+0x4000_0000  5800_0241  01011000 0000000000000010010 00001          ldr   x1, =0x09000000
+                        Opcode   imm19 = 18          Rt = 1
+0x4000_0004  1000_00e2  0  00    10000  0000000000000000111 00010   adr   x2, msg
+                        op immlo Opcode immhi               Rd = 2
+0x4000_0008  3840_1443  00111000010 000000001 01   00010  00011     ldrb  w3, [x2], #1
+                        Opcode      imm9 = 1  Post Rn = 2 Rt = 3
+0x4000_000c  3400_0063  00110100 0000000000000000011 00011          cbz   w3, 2f
+                        Opcode   imm19 = 3           Rt = 3
+0x4000_0010  3900_0023  0011100100 000000000000 00001  00011        strb  w3, [x1]
+                        Opcode     imm12 = 0    Rn = 1 Rt = 3
+0x4000_0014  17ff_fffd  000101 11111111111111111111111101           b     1b
+                        Opcode imm26 = -3
+0x4000_0018  d503_207f  11010101000000110010 0000011 11111          wfi
+                        Opcode (Hint)        Hint 3  fest
+0x4000_001c  17ff_ffff  000101 11111111111111111111111111           b     2b
+                        Opcode imm26 = -1
 ```
 
-`0x39000023` ist das 32-Bit-Wort, das im RAM an Adresse `0x40000010` steht. Der Decoder
-liest Felder daraus, ganz ähnlich wie du in einem IP ein Kommandowort dekodierst:
+Nimm `strb w3, [x1]` bei `0x4000_0010`. Die obersten 10 Bits sagen „Byte speichern,
+vorzeichenloser Offset“. `imm12 = 0` ist der Offset, der zur Adresse addiert wird.
+`Rn = 1` nennt das Basisregister `x1` und `Rt = 3` das Datenregister `w3`.
 
-```text
-0x39000023 = 00111001000000000000000000100011 (binär)
+Drei Muster gelten für das ganze Programm:
 
-Bit:      31 ........ 22   21 .......... 10   9 ... 5   4 ... 0
-          0011100100       000000000000       00001     00011
-          Opcode:          imm12 = 0          Rn = 1    Rt = 3
-          „Byte speichern, (Offset, der zur   Basis-    Daten-
-           vorzeichenloser  Adresse addiert   register  register
-           Offset“          wird)             x1        w3
-```
+- **Die Registernummern stehen an denselben Stellen.** `Rt` oder `Rd` ist immer Bit 4
+  bis 0, `Rn` Bit 9 bis 5. Der Decoder kann sie lesen, bevor er weiß, welcher Befehl es
+  ist, und genau das braucht ein Registersatz mit festen Leseports.
+- **Ziele sind Offsets von der Adresse des Befehls selbst.** `b 1b` bei `0x4000_0014`
+  enthält −3, gezählt in 4-Byte-Wörtern: 0x14 − 3 × 4 = 0x08, die Adresse von Label
+  `1`. `cbz` und `ldr` funktionieren genauso. `adr` setzt `immhi` (7) und `immlo` (0) zu
+  einer Zahl zusammen, 7 × 4 + 0 = 28, und zählt in Bytes: 0x04 + 28 = 0x20, die
+  Adresse von `msg`. Weil keine absolute Adresse kodiert ist, läuft das Programm
+  überall, wohin es geladen wird.
+- **`ldr x1, =0x09000000` enthält die Konstante nicht.** Ein 32-Bit-Wort kann keinen
+  64-Bit-Wert aufnehmen. Der Assembler legt `0x0900_0000` hinter dem Text in den
+  Speicher, bei `0x4000_0048`, und kodiert einen Ladebefehl von PC + 18 × 4. Diese
+  Konstante zu laden ist ein Bus-Lesezugriff, den die Animation als grünen Punkt zeigt.
+
+Im Speicher liegen die Bytes jedes Worts mit dem niedrigsten zuerst (*little-endian*):
+Das Wort `5800_0241` sind die Bytes `41 02 00 58` bei `0x4000_0000` bis `0x4000_0003`.
 
 An „Software“ ist nichts Magisches. Ein Programm ist eine Liste solcher Wörter, die
 jemand in den Speicher gelegt hat (ein Bootloader, ein Betriebssystem, die
@@ -198,7 +227,8 @@ ohne neuen Bitstream.
 <summary>2. Warum gibt es in der Animation auch bei Befehlen, die nicht auf den Speicher zugreifen (wie <code>cbz</code>), einen blauen Punkt?</summary>
 
 Jeder Befehl muss zuerst aus dem Speicher **geholt** werden: ein Bus-Read an Adresse PC.
-Nur `ldrb` und `strb` greifen zusätzlich auf *Daten* zu (grüne / orange Punkte).
+Nur `ldr`, `ldrb` und `strb` greifen zusätzlich auf *Daten* zu (grüne und orange Punkte).
+`ldr x1, =0x09000000` liest die Konstante, die der Assembler bei `0x4000_0048` abgelegt hat.
 </details>
 
 <details>
